@@ -3,7 +3,7 @@
 var bidi = require('./bidi');
 var styles = require('./styles');
 
-var BLOCKS = 'p,li,h1,h2,h3,h4,h5,h6,blockquote,td,th,dt,dd,summary,figcaption,caption,.aui-reasoning-prose-fragment';
+var BLOCKS = 'p,li,[data-streamdown="list-item"],h1,h2,h3,h4,h5,h6,blockquote,td,th,dt,dd,summary,figcaption,caption,.aui-reasoning-prose-fragment,.aui-user-message-content';
 var UI_LEAVES = 'div,span,a,button,label';
 var ROWS = 'a,button,li,[role="button"],[role="link"],[role="menuitem"],[role="option"],[role="treeitem"],[role="listitem"]';
 var SKIP = styles.EDITOR + ',pre,code,svg,.katex,mjx-container,.aui-math-block,.aui-math-display,.aui-reasoning-code-lines,[data-urtl]';
@@ -57,6 +57,10 @@ function fixBlocks(root, S) {
             clearDir(el);
             return;
         }
+        if (el.tagName === 'P' && el.parentElement && el.parentElement.tagName === 'LI' && el.parentElement.hasAttribute('data-urtl-dir')) {
+            applyDir(el, el.parentElement.getAttribute('dir'));
+            return;
+        }
         var text = bidi.proseText(el);
         applyDir(el, bidi.hasRtl(text) ? bidi.smartDir(text, mode) : null);
     });
@@ -65,7 +69,7 @@ function fixBlocks(root, S) {
 function fixLists(root, S) {
     var mode = (S && S.mode) || 'smart';
     if (S.lists) {
-        qsa(root, 'ul,ol').forEach(function (list) {
+        qsa(root, 'ul,ol,[data-streamdown="unordered-list"],[data-streamdown="ordered-list"]').forEach(function (list) {
             if (list.closest(SKIP)) return;
             var r = 0;
             var l = 0;
@@ -74,10 +78,22 @@ function fixLists(root, S) {
                 if (d === 'rtl') r++;
                 else if (d === 'ltr') l++;
             }
-            applyDir(list, r > l ? 'rtl' : (l > r && list.hasAttribute('data-urtl-dir') ? 'ltr' : null));
+            var listDir = r > l ? 'rtl' : (l > r && list.hasAttribute('data-urtl-dir') ? 'ltr' : null);
+            applyDir(list, listDir);
+            if (listDir === 'rtl') {
+                for (var j = 0; j < list.children.length; j++) {
+                    var li = list.children[j];
+                    if (li.tagName !== 'LI' && li.getAttribute('data-streamdown') !== 'list-item') continue;
+                    if (!bidi.hasRtl(bidi.proseText(li))) continue;
+                    setDir(li, 'rtl');
+                    for (var k = 0; k < li.children.length; k++) {
+                        if (li.children[k].tagName === 'P') setDir(li.children[k], 'rtl');
+                    }
+                }
+            }
         });
     } else {
-        qsa(root, 'ul[data-urtl-dir],ol[data-urtl-dir]').forEach(clearDir);
+        qsa(root, 'ul[data-urtl-dir],ol[data-urtl-dir],[data-streamdown="unordered-list"][data-urtl-dir],[data-streamdown="ordered-list"][data-urtl-dir]').forEach(clearDir);
     }
 
     if (S.tables) {
@@ -163,8 +179,12 @@ function observe(rootNode, onBatch) {
         if (el.closest) {
             var c = el.closest(BLOCKS + ',ul,ol,table,' + ROWS);
             if (c) roots.add(c);
-            var list = el.closest('ul,ol');
+            var li = el.closest('li,[data-streamdown="list-item"]');
+            if (li) roots.add(li);
+            var list = el.closest('ul,ol,[data-streamdown="unordered-list"],[data-streamdown="ordered-list"]');
             if (list) roots.add(list);
+            var msg = el.closest('.aui-assistant-message-content,.aui-user-message-content,.aui-reasoning-root');
+            if (msg) roots.add(msg);
         }
     }
 

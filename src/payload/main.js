@@ -35,6 +35,7 @@ function boot() {
     var uiCtrl = null;
     var observer = null;
     var keyHandler = null;
+    var resizeHandler = null;
     var disposed = false;
 
     function applyAll(patch) {
@@ -79,7 +80,14 @@ function boot() {
                     if (S.rtl) dom.fix(r, S);
                     if (S.localizeUi) localize.apply(r);
                 });
+                if (uiCtrl) uiCtrl.syncFab();
             });
+        }
+        if (!resizeHandler && typeof window !== 'undefined') {
+            resizeHandler = function () {
+                if (!disposed && uiCtrl) uiCtrl.syncFab();
+            };
+            window.addEventListener('resize', resizeHandler);
         }
     }
 
@@ -130,6 +138,7 @@ function boot() {
             disposed = true;
             if (observer) observer.disconnect();
             if (keyHandler) document.removeEventListener('keydown', keyHandler);
+            if (resizeHandler && typeof window !== 'undefined') window.removeEventListener('resize', resizeHandler);
             uiCtrl.dispose();
             localize.restore();
             if (document.body) dom.clearAll(document.body);

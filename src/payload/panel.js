@@ -121,6 +121,20 @@ function createController(store, onChange) {
         }, 1800);
     }
 
+    function findVisibleSidebarFooter() {
+        if (typeof document === 'undefined') return null;
+        var list = document.querySelectorAll('[data-slot="sidebar-footer"], [data-sidebar="footer"]');
+        for (var i = 0; i < list.length; i++) {
+            var candidate = list[i];
+            if (!candidate || typeof candidate.getBoundingClientRect !== 'function') continue;
+            var rect = candidate.getBoundingClientRect();
+            if (rect.width >= 28 && rect.height > 0) {
+                return { el: candidate, rect: rect };
+            }
+        }
+        return null;
+    }
+
     function syncFab() {
         if (typeof document === 'undefined' || !document.body) return;
         var S = store.get();
@@ -136,17 +150,46 @@ function createController(store, onChange) {
                 'data-urtl': 'fab',
                 title: 'Unsloth RTL (Ctrl+Alt+Shift+S)'
             }, [
-                el('span', { className: 'urtl-fab-dot', 'aria-hidden': 'true' }),
-                el('span', { className: 'urtl-fab-lbl' })
+                el('span', { className: 'urtl-fab-main' }, [
+                    el('span', { className: 'urtl-fab-dot', 'aria-hidden': 'true' }),
+                    el('span', { className: 'urtl-fab-lbl' })
+                ]),
+                el('span', { className: 'urtl-fab-state' })
             ]);
             existing.addEventListener('click', function () {
                 togglePanel();
             });
-            document.body.appendChild(existing);
         }
+
+        var footerInfo = findVisibleSidebarFooter();
+        if (footerInfo) {
+            var footer = footerInfo.el;
+            existing.setAttribute('data-urtl', 'sidebar-btn');
+            existing.setAttribute('dir', S.panelLang === 'en' ? 'ltr' : 'rtl');
+            if (footerInfo.rect.width < 110) existing.setAttribute('data-compact', '1');
+            else existing.removeAttribute('data-compact');
+
+            var menu = footer.querySelector('[data-slot="sidebar-menu"], [data-sidebar="menu"]');
+            if (menu && menu.parentNode === footer) {
+                if (existing.parentNode !== footer || existing.nextElementSibling !== menu) {
+                    footer.insertBefore(existing, menu);
+                }
+            } else if (existing.parentNode !== footer) {
+                footer.insertBefore(existing, footer.firstChild);
+            }
+        } else {
+            existing.setAttribute('data-urtl', 'fab');
+            existing.removeAttribute('data-compact');
+            if (existing.parentNode !== document.body) {
+                document.body.appendChild(existing);
+            }
+        }
+
         existing.setAttribute('data-rtl-off', S.rtl ? '0' : '1');
         var lbl = existing.querySelector('.urtl-fab-lbl');
         if (lbl) lbl.textContent = L().fab;
+        var st = existing.querySelector('.urtl-fab-state');
+        if (st) st.textContent = S.rtl ? 'RTL' : 'OFF';
     }
 
     function makeSwitchRow(labelText, key, disabled) {
@@ -380,6 +423,17 @@ function createController(store, onChange) {
             document.body.appendChild(box);
         }
         renderPanel();
+        var btn = document.getElementById(FAB_ID);
+        if (btn && btn.getAttribute('data-urtl') === 'sidebar-btn' && typeof btn.getBoundingClientRect === 'function') {
+            var footer = btn.closest('[data-slot="sidebar-footer"], [data-sidebar="footer"]');
+            var anchor = (footer && typeof footer.getBoundingClientRect === 'function') ? footer.getBoundingClientRect() : btn.getBoundingClientRect();
+            var panelW = box.offsetWidth || 332;
+            var leftPos = Math.min(window.innerWidth - panelW - 12, Math.max(12, Math.round(anchor.right + 12)));
+            box.style.left = leftPos + 'px';
+            box.style.right = 'auto';
+            box.style.top = 'auto';
+            box.style.bottom = '16px';
+        }
     }
 
     function closePanel() {
