@@ -301,10 +301,20 @@ function createDaemon(options) {
 
     function start() {
         fs.mkdirSync(runtimeDir, { recursive: true });
+        if (fs.existsSync(pidPath)) {
+            const existingPid = Number(fs.readFileSync(pidPath, 'utf8').trim());
+            if (existingPid && existingPid !== process.pid) {
+                try {
+                    process.kill(existingPid, 0);
+                    return { alreadyRunning: true, pid: existingPid, port: port, stop: function () {} };
+                } catch (e) {}
+            }
+        }
         fs.writeFileSync(pidPath, String(process.pid), 'utf8');
         void poll();
         timer = setInterval(function () { void poll(); }, 2000);
         return {
+            alreadyRunning: false,
             port: port,
             stop: function () {
                 stopped = true;
@@ -343,6 +353,9 @@ if (require.main === module) {
         });
     } else {
         const handle = daemon.start();
+        if (handle && handle.alreadyRunning) {
+            process.exit(0);
+        }
         process.on('SIGINT', function () { handle.stop(); process.exit(0); });
         process.on('SIGTERM', function () { handle.stop(); process.exit(0); });
     }

@@ -15,7 +15,6 @@ function buildLauncherVbs(opts) {
     const nodeExe = opts.nodeExe || process.execPath;
     const daemonScript = opts.daemonScript;
     const cdpPort = Number(opts.cdpPort || cdpDaemon.DEFAULT_CDP_PORT);
-    const pidPath = opts.pidPath;
 
     const vbsEsc = function (s) {
         return String(s).replace(/"/g, '""');
@@ -29,19 +28,7 @@ function buildLauncherVbs(opts) {
         'env("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS") = "--remote-debugging-port=' + cdpPort + ' --remote-allow-origins=*"',
         'daemonScript = "' + vbsEsc(daemonScript) + '"',
         'nodeExe = "' + vbsEsc(nodeExe) + '"',
-        'pidFile = "' + vbsEsc(pidPath) + '"',
-        'needDaemon = True',
-        'If fso.FileExists(pidFile) Then',
-        '  On Error Resume Next',
-        '  pidTxt = Trim(fso.OpenTextFile(pidFile, 1).ReadAll)',
-        '  If IsNumeric(pidTxt) Then',
-        '    Set wmi = GetObject("winmgmts://./root/cimv2")',
-        '    Set procs = wmi.ExecQuery("SELECT ProcessId FROM Win32_Process WHERE ProcessId=" & pidTxt & " AND Name=\'node.exe\'")',
-        '    If procs.Count > 0 Then needDaemon = False',
-        '  End If',
-        '  On Error GoTo 0',
-        'End If',
-        'If needDaemon And fso.FileExists(daemonScript) Then',
+        'If fso.FileExists(daemonScript) And fso.FileExists(nodeExe) Then',
         '  sh.Run Chr(34) & nodeExe & Chr(34) & " " & Chr(34) & daemonScript & Chr(34), 0, False',
         'End If',
         'exePath = "' + vbsEsc(exePath) + '"',
@@ -240,31 +227,66 @@ function restoreShortcuts(exePath, runtimeDir) {
 }
 
 function registerAutoGuard(guardPsPath) {
-    const ps = [
+    const runtimeDir = path.dirname(guardPsPath);
+    const guardVbsPath = path.join(runtimeDir, 'run-auto-guard.vbs');
+    const vbsEsc = String(guardPsPath).replace(/"/g, '""');
+    fs.writeFileSync(
+        guardVbsPath,
+        'Set sh = CreateObject("WScript.Shell")\r\n' +
+        'sh.Run "powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File " & Chr(34) & "' + vbsEsc + '" & Chr(34), 0, False\r\n',
+        'utf8'
+    );
+
+    const psTask = [
         '$ErrorActionPreference = "Stop"',
         '$script = $env:URTL_GUARD',
-        '$action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$script`""',
-        '$trigLogon = New-ScheduledTaskTrigger -AtLogOn',
+        '$user = [Security.Principal.WindowsIdentity]::GetCurrent().Name',
+        '$action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$script`""',
+        '$trigLogon = New-ScheduledTaskTrigger -AtLogOn -User $user',
+        '$principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited',
         '$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable',
-        'Register-ScheduledTask -TaskName "' + TASK_NAME + '" -Action $action -Trigger $trigLogon -Settings $settings -Force | Out-Null',
+        'Register-ScheduledTask -TaskName "' + TASK_NAME + '" -Action $action -Trigger $trigLogon -Principal $principal -Settings $settings -Force | Out-Null',
         'Write-Output "OK"'
     ].join('\n');
     try {
-        execFileSync('powershell.exe', ['-NoProfile', '-Command', ps], {
+        execFileSync('powershell.exe', ['-NoProfile', '-Command', psTask], {
             encoding: 'utf8',
             env: Object.assign({}, process.env, { URTL_GUARD: guardPsPath }),
             timeout: 10000,
             windowsHide: true
         });
-        return { registered: true };
-    } catch (e) {
-        return { registered: false, error: e.message };
+        return { registered: true, method: 'scheduled-task' };
+    } catch (taskErr) {
+        const psRun = [
+            '$ErrorActionPreference = "Stop"',
+            '$vbs = $env:URTL_GUARD_VBS',
+            '$runKey = "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run"',
+            'if (-not (Test-Path $runKey)) { New-Item -Path $runKey -Force | Out-Null }',
+            'Set-ItemProperty -Path $runKey -Name "' + TASK_NAME + '" -Value ("wscript.exe `"$vbs`"") -Force',
+            'Write-Output "OK"'
+        ].join('\n');
+        try {
+            execFileSync('powershell.exe', ['-NoProfile', '-Command', psRun], {
+                encoding: 'utf8',
+                env: Object.assign({}, process.env, { URTL_GUARD_VBS: guardVbsPath }),
+                timeout: 8000,
+                windowsHide: true
+            });
+            return { registered: true, method: 'hkcu-run' };
+        } catch (runErr) {
+            return { registered: false, error: taskErr.message + ' | ' + runErr.message };
+        }
     }
 }
 
 function unregisterAutoGuard() {
+    const ps = [
+        '$ErrorActionPreference = "SilentlyContinue"',
+        'Unregister-ScheduledTask -TaskName "' + TASK_NAME + '" -Confirm:$false',
+        'Remove-ItemProperty -Path "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run" -Name "' + TASK_NAME + '" -Force'
+    ].join('\n');
     try {
-        execFileSync('powershell.exe', ['-NoProfile', '-Command', 'Unregister-ScheduledTask -TaskName "' + TASK_NAME + '" -Confirm:$false -ErrorAction SilentlyContinue'], {
+        execFileSync('powershell.exe', ['-NoProfile', '-Command', ps], {
             encoding: 'utf8',
             timeout: 8000,
             windowsHide: true
@@ -306,26 +328,26 @@ function launchUnslothWithRtl(exePath, vbsPath, daemonScript) {
     if (!st.alive && daemonScript && fs.existsSync(daemonScript)) {
         startDaemonDetached(daemonScript);
     }
-    if (vbsPath && fs.existsSync(vbsPath)) {
-        const child = spawn('wscript.exe', [vbsPath], {
-            detached: true,
-            stdio: 'ignore',
-            windowsHide: true
-        });
-        child.unref();
-        return { launched: true, method: 'vbs' };
-    }
     const env = Object.assign({}, process.env, {
-        WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=' + cdpDaemon.DEFAULT_CDP_PORT + ' --remote-allow-origins=*'
+        WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=' + cdpDaemon.DEFAULT_CDP_PORT + ' --remote-allow-origins=*',
+        URTL_EXE: exePath,
+        URTL_CWD: path.dirname(exePath)
     });
-    const child = spawn(exePath, [], {
-        cwd: path.dirname(exePath),
+    const out = execFileSync('powershell.exe', [
+        '-NoProfile',
+        '-Command',
+        '$p = Start-Process -FilePath $env:URTL_EXE -WorkingDirectory $env:URTL_CWD -PassThru; Write-Output $p.Id'
+    ], {
+        encoding: 'utf8',
         env: env,
-        detached: true,
-        stdio: 'ignore'
-    });
-    child.unref();
-    return { launched: true, method: 'direct-env' };
+        timeout: 10000,
+        windowsHide: true
+    }).trim();
+    const pid = Number(out);
+    if (!pid) {
+        throw new Error('Failed to start Unsloth Studio process.');
+    }
+    return { launched: true, method: 'start-process', pid: pid };
 }
 
 function closeUnslothSafely() {
@@ -384,7 +406,7 @@ function installAll(options) {
             profilePath: staged.profilePath
         }), 'utf8');
         guardResult = registerAutoGuard(guardPsPath);
-        logs.push(guardResult.registered ? '[ok] Registered Auto-Guard task (' + TASK_NAME + ')' : '[warn] Auto-Guard registration skipped: ' + (guardResult.error || ''));
+        logs.push(guardResult.registered ? '[ok] Registered Auto-Guard (' + (guardResult.method || 'scheduled-task') + ')' : '[warn] Auto-Guard registration skipped: ' + (guardResult.error || ''));
     }
 
     stopDaemon(runtimeDir);
@@ -405,13 +427,29 @@ function installAll(options) {
 function syncConfigOnly(options) {
     const opts = options || {};
     const runtimeDir = detect.getRuntimeDir();
+    const exePath = detect.resolveDesktopExe(opts.customDesktopPath);
     const distDir = detect.resolveWebDistDir(opts.customDistDir);
     const staged = stageRuntimeFiles(runtimeDir, opts.config);
     const logs = ['[ok] Saved config and synced runtime plugin'];
 
-    if (opts.patchWeb !== false && distDir && detect.inspectWebUi(distDir).patched) {
-        webPatcher.syncWebConfig(distDir, staged.pluginPath, opts.config);
-        logs.push('[ok] Synced Web UI config at ' + distDir);
+    if (exePath) {
+        const vbsPath = path.join(runtimeDir, 'launch-unsloth-rtl.vbs');
+        fs.writeFileSync(vbsPath, buildLauncherVbs({
+            exePath: exePath,
+            daemonScript: staged.daemonScript
+        }), 'utf8');
+    }
+
+    if (opts.patchWeb !== false && distDir) {
+        if (detect.inspectWebUi(distDir).patched) {
+            webPatcher.syncWebConfig(distDir, staged.pluginPath, opts.config);
+            logs.push('[ok] Synced Web UI config at ' + distDir);
+        } else {
+            webPatcher.patchWebUi(distDir, staged.pluginPath, opts.config);
+            logs.push('[ok] Patched Web UI index.html at ' + distDir);
+        }
+    } else if (opts.patchWeb !== false && !distDir) {
+        logs.push('[warn] Web UI frontend dist not found; Desktop CDP sync only');
     }
 
     const daemonState = detect.readDaemonState(runtimeDir);
@@ -419,7 +457,12 @@ function syncConfigOnly(options) {
         const d = startDaemonDetached(staged.daemonScript);
         logs.push('[ok] Started background CDP daemon (PID ' + d.pid + ')');
     } else {
-        logs.push('[ok] Active CDP daemon will live-push updated settings');
+        const ready = daemonState.state && Number(daemonState.state.readyTargets || 0);
+        if (ready > 0) {
+            logs.push('[ok] Active CDP daemon will live-push updated settings to ' + ready + ' open Unsloth window(s)');
+        } else {
+            logs.push('[ok] Active CDP daemon is listening (PID ' + daemonState.pid + '); changes apply automatically when Unsloth opens');
+        }
     }
     return { ok: true, logs: logs };
 }

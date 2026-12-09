@@ -80,6 +80,21 @@ test('launcher-runtime: buildLauncherVbs sets WEBVIEW2_ADDITIONAL_BROWSER_ARGUME
     assert.match(vbs, /unsloth-studio\.exe/);
 });
 
+test('launcher-runtime: buildGuardPsScript produces PowerShell guard and exports register/unregister', function () {
+    assert.equal(typeof runtime.registerAutoGuard, 'function');
+    assert.equal(typeof runtime.unregisterAutoGuard, 'function');
+    const ps = runtime.buildGuardPsScript({
+        runtimeDir: 'C:\\rt',
+        vbsPath: 'C:\\rt\\launch-unsloth-rtl.vbs',
+        exePath: 'C:\\Unsloth\\unsloth-studio.exe',
+        payloadPath: 'C:\\rt\\plugin\\unsloth-rtl.js',
+        distDir: 'C:\\Unsloth\\dist',
+        profilePath: 'C:\\cfg\\config.json'
+    });
+    assert.match(ps, /launch-unsloth-rtl\.vbs/);
+    assert.match(ps, /cdp-daemon\.js/);
+});
+
 test('unsloth-detect: resolveDesktopExe finds installed Unsloth Desktop or returns empty on missing custom', function () {
     assert.equal(detect.resolveDesktopExe('Z:\\nonexistent\\unsloth-studio.exe'), '');
 });
