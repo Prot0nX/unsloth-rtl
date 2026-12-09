@@ -43,9 +43,9 @@
       fontShort: 'فونت سفارشی فارسی',
       localizeUi: 'فارسی‌سازی رابط کاربری Unsloth',
       localizeUiSub: 'ترجمه دکمه‌ها و منوها (قابل بازگشت در لحظه)',
-      patchWeb: 'پشتیبانی هم‌زمان نسخه وب (localhost:8888)',
+      patchWeb: 'نسخه وب (8888)',
       patchWebSub: 'تزریق در مرورگر علاوه بر پنجره دسکتاپ',
-      autoGuard: 'نگهبان خودکار آپدیت (Auto-Guard)',
+      autoGuard: 'نگهبان آپدیت',
       autoGuardSub: 'حفظ اتصال CDP پس از آپدیت Unsloth',
       installFontBtn: 'نصب برای ویندوز',
       fontName: 'نام فونت اصلی',
@@ -77,7 +77,11 @@
       tabPreview: 'پیش‌نمایش زنده چت',
       tabLog: 'گزارش اجرا',
       logTitle: 'رویدادهای سیستم',
+      copyLog: 'کپی لاگ',
+      copiedLog: 'کپی شد',
       clearLog: 'پاک کردن',
+      viewLogs: 'نمایش لاگ',
+      dismiss: 'بستن',
       btnInstall: 'نصب و فعال‌سازی فارسی‌ساز',
       btnSync: 'ذخیره و اعمال زنده',
       btnLaunch: 'اجرای Unsloth',
@@ -100,7 +104,34 @@
       fontNotInstalled: 'فونت {font} روی ویندوز نصب نیست؛ می‌توانید یک‌کلیکی نصب کنید.',
       installingFont: 'در حال دانلود و نصب {font}...',
       fontInstalledOk: 'فونت {font} با موفقیت روی ویندوز نصب شد.',
-      busyText: 'در حال اجرا...'
+      busyText: 'در حال اجرا...',
+      lvlOk: 'موفق',
+      lvlWarn: 'هشدار',
+      lvlErr: 'خطا',
+      lvlInfo: 'اطلاع',
+      actionLabels: {
+        install: 'نصب و فعال‌سازی فارسی‌ساز',
+        sync: 'ذخیره و اعمال زنده',
+        'dry-run': 'تست بدون تغییر',
+        restore: 'حذف و بازگردانی',
+        'launch-unsloth': 'اجرای Unsloth',
+        'close-unsloth': 'بستن Unsloth',
+        'install-font': 'نصب فونت'
+      },
+      statusRunning: 'در حال انجام: {action}',
+      statusRunningDetail: 'لطفاً صبر کنید، مراحل اجرا در حال ثبت در گزارش است...',
+      statusOk: '{action} با موفقیت انجام شد',
+      statusWarn: '{action} با هشدار انجام شد',
+      statusErr: '{action} با خطا متوقف شد',
+      stepsDone: '{ok} مورد موفق',
+      withWarns: '{warn} هشدار',
+      withErrs: '{err} خطا',
+      msUnit: '{ms}ms',
+      logStarted: 'شروع عملیات: {action}',
+      logDoneOk: 'عملیات {action} با موفقیت انجام شد.',
+      logDoneWarn: 'عملیات {action} با هشدار انجام شد؛ جزئیات بالا را بررسی کنید.',
+      logDoneErr: 'عملیات {action} با خطا متوقف شد.',
+      fontValidationErr: 'نام فونت معتبر نیست؛ فقط حروف انگلیسی، عدد، فاصله و خط تیره مجاز است.'
     },
     en: {
       subtitle: 'Smart Persian RTL & typography manager for Unsloth Studio',
@@ -117,9 +148,9 @@
       fontShort: 'Custom Persian font',
       localizeUi: 'Localize Unsloth UI chrome',
       localizeUiSub: 'Reversible translation of buttons and menus',
-      patchWeb: 'Patch Web UI (localhost:8888)',
+      patchWeb: 'Web UI (8888)',
       patchWebSub: 'Inject into browser alongside Desktop CDP',
-      autoGuard: 'Auto-Guard across updates',
+      autoGuard: 'Auto-Guard',
       autoGuardSub: 'Keep CDP hook active after Unsloth updates',
       installFontBtn: 'Install to Windows',
       fontName: 'Main font family',
@@ -151,7 +182,11 @@
       tabPreview: 'Live Chat Preview',
       tabLog: 'Execution Log',
       logTitle: 'System events',
+      copyLog: 'Copy',
+      copiedLog: 'Copied',
       clearLog: 'Clear',
+      viewLogs: 'View logs',
+      dismiss: 'Dismiss',
       btnInstall: 'Install & Activate',
       btnSync: 'Save & Sync Live',
       btnLaunch: 'Launch Unsloth',
@@ -174,7 +209,34 @@
       fontNotInstalled: 'Font {font} is not installed on Windows; click to install.',
       installingFont: 'Downloading and installing {font}...',
       fontInstalledOk: 'Installed {font} to Windows fonts.',
-      busyText: 'Working...'
+      busyText: 'Working...',
+      lvlOk: 'OK',
+      lvlWarn: 'WARN',
+      lvlErr: 'ERR',
+      lvlInfo: 'INFO',
+      actionLabels: {
+        install: 'Install & Activate',
+        sync: 'Save & Sync Live',
+        'dry-run': 'Dry Run',
+        restore: 'Restore Original',
+        'launch-unsloth': 'Launch Unsloth',
+        'close-unsloth': 'Close Unsloth',
+        'install-font': 'Install Font'
+      },
+      statusRunning: 'Running: {action}',
+      statusRunningDetail: 'Please wait while execution steps are logged...',
+      statusOk: '{action} completed successfully',
+      statusWarn: '{action} completed with warnings',
+      statusErr: '{action} failed',
+      stepsDone: '{ok} succeeded',
+      withWarns: '{warn} warnings',
+      withErrs: '{err} errors',
+      msUnit: '{ms}ms',
+      logStarted: 'Started action: {action}',
+      logDoneOk: '{action} completed successfully.',
+      logDoneWarn: '{action} completed with warnings; review details above.',
+      logDoneErr: '{action} stopped with errors.',
+      fontValidationErr: 'Invalid font name; use A-Z, 0-9, spaces, or hyphens only.'
     }
   };
 
@@ -190,17 +252,239 @@
   });
   var loadedFontUrls = {};
   var busy = false;
+  var didAutoFitWindow = false;
+  var plainLogLines = [];
+  var lastBannerState = null;
+  var activeSideTab = 'preview';
 
   function $(id) {
     return document.getElementById(id);
+  }
+
+  function measureOverflow() {
+    var cp = document.querySelector('.controls-pane');
+    var sp = document.querySelector('.side-pane');
+    var cpOver = cp ? Math.max(0, cp.scrollHeight - cp.clientHeight) : 0;
+    var spOver = sp ? Math.max(0, sp.scrollHeight - sp.clientHeight) : 0;
+    return Math.max(cpOver, spOver);
+  }
+
+  function applyDensityForViewport() {
+    if (window.innerWidth <= 880) {
+      document.documentElement.removeAttribute('data-density');
+      return 0;
+    }
+    document.documentElement.removeAttribute('data-density');
+    var overflow = measureOverflow();
+    if (overflow > 2 || window.innerHeight <= 650) {
+      document.documentElement.setAttribute('data-density', 'compact');
+      overflow = measureOverflow();
+    }
+    return overflow;
+  }
+
+  function fitAppWindow(force) {
+    if (didAutoFitWindow && !force) return;
+    if (window.innerWidth <= 880) return;
+
+    var chromeH = window.outerHeight - window.innerHeight;
+    var chromeW = window.outerWidth - window.innerWidth;
+    var isAppWin = window.outerHeight > 0 && window.innerHeight > 0 && chromeH >= 20 && chromeH <= 84 && chromeW >= 0 && chromeW <= 40;
+
+    var overflow = applyDensityForViewport();
+    if (!isAppWin) return;
+
+    var shell = document.querySelector('.app-shell');
+    if (!shell) return;
+    var availH = (window.screen && window.screen.availHeight) ? window.screen.availHeight : 768;
+    var availW = (window.screen && window.screen.availWidth) ? window.screen.availWidth : 1366;
+    var maxOuterH = Math.min(availH - 36, 820);
+    var maxOuterW = Math.min(availW - 40, 1140);
+
+    var neededInnerH = Math.ceil(shell.getBoundingClientRect().height) + overflow + 6;
+    var targetOuterH = Math.min(maxOuterH, Math.max(540, neededInnerH + chromeH));
+    var targetOuterW = Math.min(maxOuterW, Math.max(960, window.outerWidth));
+
+    didAutoFitWindow = true;
+    if (Math.abs(window.outerHeight - targetOuterH) > 6 || Math.abs(window.outerWidth - targetOuterW) > 6) {
+      try {
+        window.resizeTo(targetOuterW, targetOuterH);
+      } catch (e) {}
+    }
+
+    requestAnimationFrame(function () {
+      applyDensityForViewport();
+      var availTop = (window.screen && typeof window.screen.availTop === 'number') ? window.screen.availTop : 0;
+      if (window.screenY + window.outerHeight > availTop + availH - 8) {
+        var nextY = Math.max(availTop + 12, availTop + Math.floor((availH - window.outerHeight) / 2));
+        try {
+          window.moveTo(window.screenX, nextY);
+        } catch (e) {}
+      }
+    });
+  }
+
+  function scheduleFitAppWindow(force) {
+    requestAnimationFrame(function () {
+      var run = function () { setTimeout(function () { fitAppWindow(force); }, 60); };
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(run, run);
+      } else {
+        run();
+      }
+    });
+  }
+
+  function getActionLabel(action) {
+    var map = I18N[guiLang].actionLabels || {};
+    return map[action] || String(action || '');
+  }
+
+  function statusSvg(level) {
+    if (level === 'running') {
+      return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>';
+    }
+    if (level === 'ok') {
+      return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';
+    }
+    if (level === 'warn') {
+      return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    }
+    return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+  }
+
+  function parseLogLine(line) {
+    var raw = String(line || '');
+    var m = raw.match(/^\[(ok|warn|err|info)\]\s*(.*)$/i);
+    if (m) return { level: m[1].toLowerCase(), msg: m[2] };
+    return { level: 'info', msg: raw };
+  }
+
+  function appendRunDivider(label) {
+    var box = $('exec-log');
+    if (!box) return;
+    var ts = new Date().toTimeString().slice(0, 8);
+    plainLogLines.push('--- ' + label + ' [' + ts + '] ---');
+    var div = document.createElement('div');
+    div.className = 'log-divider';
+    var left = document.createElement('span');
+    left.textContent = label;
+    var right = document.createElement('span');
+    right.className = 'log-ts';
+    right.textContent = ts;
+    div.appendChild(left);
+    div.appendChild(right);
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
   }
 
   function appendLog(line) {
     var box = $('exec-log');
     if (!box) return;
     var ts = new Date().toTimeString().slice(0, 8);
-    box.textContent += '[' + ts + '] ' + line + '\n';
+    var parsed = parseLogLine(line);
+    var t = I18N[guiLang];
+    var lvlMap = { ok: t.lvlOk, warn: t.lvlWarn, err: t.lvlErr, info: t.lvlInfo };
+    plainLogLines.push('[' + ts + '] [' + parsed.level + '] ' + parsed.msg);
+
+    var row = document.createElement('div');
+    row.className = 'log-row is-' + parsed.level;
+
+    var tsEl = document.createElement('span');
+    tsEl.className = 'log-ts';
+    tsEl.textContent = ts;
+
+    var lvlEl = document.createElement('span');
+    lvlEl.className = 'log-lvl';
+    lvlEl.textContent = lvlMap[parsed.level] || t.lvlInfo;
+
+    var msgEl = document.createElement('span');
+    msgEl.className = 'log-msg' + (/[\u0600-\u06FF]/.test(parsed.msg) ? '' : ' is-ltr');
+    msgEl.textContent = parsed.msg;
+
+    row.appendChild(tsEl);
+    row.appendChild(lvlEl);
+    row.appendChild(msgEl);
+    box.appendChild(row);
     box.scrollTop = box.scrollHeight;
+  }
+
+  function buildSummaryDetail(summary, errorText) {
+    var t = I18N[guiLang];
+    if (!summary) return errorText || '';
+    var parts = [];
+    if (summary.okCount > 0) parts.push(t.stepsDone.replace('{ok}', String(summary.okCount)));
+    if (summary.warnCount > 0) parts.push(t.withWarns.replace('{warn}', String(summary.warnCount)));
+    if (summary.errCount > 0) parts.push(t.withErrs.replace('{err}', String(summary.errCount)));
+    if (errorText && summary.errCount === 0) parts.push(errorText);
+    if (typeof summary.durationMs === 'number' && summary.durationMs >= 0) {
+      parts.push(t.msUnit.replace('{ms}', String(summary.durationMs)));
+    }
+    return parts.join(' \u00b7 ') || errorText || '';
+  }
+
+  function renderStatusBanner() {
+    var bar = $('action-status-bar');
+    var badge = $('log-tab-badge');
+    if (!bar) return;
+    if (!lastBannerState) {
+      bar.setAttribute('hidden', '');
+      return;
+    }
+    var t = I18N[guiLang];
+    var st = lastBannerState;
+    var level = st.level || 'info';
+    var actionLabel = getActionLabel(st.action);
+    var title = '';
+    var detail = '';
+
+    if (level === 'running') {
+      title = t.statusRunning.replace('{action}', actionLabel);
+      detail = t.statusRunningDetail;
+    } else if (level === 'ok') {
+      title = t.statusOk.replace('{action}', actionLabel);
+      detail = st.customDetail || buildSummaryDetail(st.summary, st.errorText);
+    } else if (level === 'warn') {
+      title = t.statusWarn.replace('{action}', actionLabel);
+      detail = st.customDetail || buildSummaryDetail(st.summary, st.errorText);
+    } else {
+      title = t.statusErr.replace('{action}', actionLabel);
+      detail = st.customDetail || (st.customDetailKey ? t[st.customDetailKey] : '') || buildSummaryDetail(st.summary, st.errorText);
+    }
+
+    bar.setAttribute('data-state', level);
+    $('status-banner-icon').innerHTML = statusSvg(level);
+    $('status-banner-title').textContent = title;
+    $('status-banner-detail').textContent = detail;
+    bar.removeAttribute('hidden');
+
+    var openLogBtn = $('btn-status-open-log');
+    if (openLogBtn) {
+      if (activeSideTab === 'preview') openLogBtn.removeAttribute('hidden');
+      else openLogBtn.setAttribute('hidden', '');
+    }
+
+    if (badge) {
+      var lvlBadgeText = level === 'running' ? '...' : (level === 'ok' ? t.lvlOk : (level === 'warn' ? t.lvlWarn : t.lvlErr));
+      badge.className = 'tab-badge is-' + level;
+      badge.textContent = st.summary && level !== 'running'
+        ? lvlBadgeText + ' ' + String(st.summary.total || 0)
+        : lvlBadgeText;
+      badge.removeAttribute('hidden');
+    }
+  }
+
+  function setStatusBanner(nextState) {
+    lastBannerState = nextState;
+    renderStatusBanner();
+    applyDensityForViewport();
+  }
+
+  function clearStatusBanner() {
+    lastBannerState = null;
+    var bar = $('action-status-bar');
+    if (bar) bar.setAttribute('hidden', '');
+    applyDensityForViewport();
   }
 
   function applyGuiLanguage() {
@@ -219,6 +503,7 @@
     renderPresets();
     renderStatus();
     renderFontInstallHint();
+    renderStatusBanner();
   }
 
   function renderPresets() {
@@ -445,6 +730,10 @@
     var installed = state.runtime && (state.runtime.pluginInstalled || state.runtime.shortcutsManaged || wPatched);
     $('btn-install').textContent = installed ? t.btnSync : t.btnInstall;
     $('btn-install').dataset.mode = installed ? 'sync' : 'install';
+    $('btn-launch').textContent = t.btnLaunch;
+    $('btn-dryrun').textContent = t.btnDryRun;
+    $('btn-close-app').textContent = t.btnCloseApp;
+    $('btn-restore').textContent = t.btnRestore;
   }
 
   function validateFontInput(inp, errEl, allowEmpty) {
@@ -460,12 +749,20 @@
     return true;
   }
 
-  function setBusy(nextBusy) {
+  function setBusy(nextBusy, activeBtnId) {
     busy = nextBusy;
-    ['btn-install', 'btn-launch', 'btn-dryrun', 'btn-restore', 'btn-install-font'].forEach(function (id) {
+    ['btn-install', 'btn-launch', 'btn-dryrun', 'btn-close-app', 'btn-restore', 'btn-install-font'].forEach(function (id) {
       var b = $(id);
       if (b) b.disabled = nextBusy;
     });
+    if (nextBusy && activeBtnId && $(activeBtnId)) {
+      var targetBtn = $(activeBtnId);
+      var innerSpan = targetBtn.querySelector('span[data-i18n]');
+      if (innerSpan) innerSpan.textContent = I18N[guiLang].busyText;
+      else targetBtn.textContent = I18N[guiLang].busyText;
+    } else if (!nextBusy) {
+      renderStatus();
+    }
   }
 
   async function refreshState() {
@@ -499,15 +796,46 @@
       },
       body: JSON.stringify(payload)
     });
-    return await res.json();
+    var data = {};
+    try {
+      data = await res.json();
+    } catch (e) {}
+    return Object.assign({ httpStatus: res.status }, data, { ok: res.ok && data.ok !== false });
   }
 
-  async function executeAction(action) {
-    if (busy) return;
-    if (!validateFontInput($('inp-font-name'), $('err-font-name'), false)) return;
-    if (!validateFontInput($('inp-mono-font'), $('err-mono-font'), true)) return;
+  function deriveSummary(res) {
+    if (res && res.summary) return res.summary;
+    var items = Array.isArray(res && res.logs) ? res.logs : [];
+    var okCount = 0;
+    var warnCount = 0;
+    var errCount = 0;
+    items.forEach(function (line) {
+      var lvl = parseLogLine(line).level;
+      if (lvl === 'ok') okCount++;
+      else if (lvl === 'warn') warnCount++;
+      else if (lvl === 'err') errCount++;
+    });
+    if (!res || !res.ok) errCount = Math.max(errCount, 1);
+    var level = (!res || !res.ok || errCount > 0) ? 'err' : (warnCount > 0 ? 'warn' : 'ok');
+    return { level: level, okCount: okCount, warnCount: warnCount, errCount: errCount, total: items.length };
+  }
 
-    setBusy(true);
+  async function executeAction(action, triggerBtnId) {
+    if (busy) return;
+    if (!validateFontInput($('inp-font-name'), $('err-font-name'), false) ||
+        !validateFontInput($('inp-mono-font'), $('err-mono-font'), true)) {
+      setStatusBanner({ level: 'err', action: action, customDetailKey: 'fontValidationErr' });
+      return;
+    }
+
+    var t = I18N[guiLang];
+    var actionLabel = getActionLabel(action);
+    setBusy(true, triggerBtnId);
+    switchSideTab('log');
+    appendRunDivider(actionLabel);
+    appendLog('[info] ' + t.logStarted.replace('{action}', actionLabel));
+    setStatusBanner({ level: 'running', action: action });
+
     try {
       var res = await postJson('/api/action', {
         action: action,
@@ -518,28 +846,54 @@
         distDir: $('input-dist-path').value.trim(),
         settings: settings
       });
-      if (Array.isArray(res.logs)) {
+      if (Array.isArray(res.logs) && res.logs.length > 0) {
         res.logs.forEach(appendLog);
       } else if (res.error) {
         appendLog('[err] ' + res.error);
       }
+
+      var summary = deriveSummary(res);
+      var level = summary.level || (res.ok ? 'ok' : 'err');
+      if (level === 'ok') {
+        appendLog('[ok] ' + I18N[guiLang].logDoneOk.replace('{action}', actionLabel));
+      } else if (level === 'warn') {
+        appendLog('[warn] ' + I18N[guiLang].logDoneWarn.replace('{action}', actionLabel));
+      } else {
+        appendLog('[err] ' + I18N[guiLang].logDoneErr.replace('{action}', actionLabel));
+      }
+
       if (res.state) {
         state = res.state;
         renderStatus();
         renderFontChips();
       }
-      if (action === 'install' || action === 'dry-run' || action === 'restore') {
-        switchSideTab('log');
+      if (res.ok && (action === 'install' || action === 'sync')) {
+        delete $('btn-install').dataset.dirty;
       }
+
+      setStatusBanner({
+        level: level,
+        action: action,
+        summary: summary,
+        errorText: res.error || ''
+      });
     } catch (e) {
-      appendLog('[err] ' + (e && e.message ? e.message : String(e)));
+      var msg = (e && e.message) ? e.message : String(e);
+      appendLog('[err] ' + msg);
+      setStatusBanner({
+        level: 'err',
+        action: action,
+        summary: { level: 'err', okCount: 0, warnCount: 0, errCount: 1, total: 1 },
+        errorText: msg
+      });
     } finally {
       setBusy(false);
     }
   }
 
   function switchSideTab(tabName) {
-    var isPreview = tabName === 'preview';
+    activeSideTab = tabName === 'log' ? 'log' : 'preview';
+    var isPreview = activeSideTab === 'preview';
     $('side-tab-preview').setAttribute('aria-selected', isPreview ? 'true' : 'false');
     $('side-tab-log').setAttribute('aria-selected', isPreview ? 'false' : 'true');
     if (isPreview) {
@@ -548,6 +902,11 @@
     } else {
       $('side-panel-log').removeAttribute('hidden');
       $('side-panel-preview').setAttribute('hidden', '');
+    }
+    var openLogBtn = $('btn-status-open-log');
+    if (openLogBtn && lastBannerState) {
+      if (isPreview) openLogBtn.removeAttribute('hidden');
+      else openLogBtn.setAttribute('hidden', '');
     }
   }
 
@@ -565,12 +924,14 @@
           $('panel-adv').removeAttribute('hidden');
           $('panel-main').setAttribute('hidden', '');
         }
+        applyDensityForViewport();
       });
     });
 
     document.querySelectorAll('[data-side-tab]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         switchSideTab(btn.getAttribute('data-side-tab'));
+        applyDensityForViewport();
       });
     });
 
@@ -599,6 +960,11 @@
       var bar = $('path-bar');
       if (bar.hasAttribute('hidden')) bar.removeAttribute('hidden');
       else bar.setAttribute('hidden', '');
+      scheduleFitAppWindow(true);
+    });
+
+    window.addEventListener('resize', function () {
+      applyDensityForViewport();
     });
 
     $('btn-path-apply').addEventListener('click', function () {
@@ -672,33 +1038,87 @@
     $('btn-install-font').addEventListener('click', async function () {
       if (busy) return;
       var fam = (settings.fontName || '').trim();
-      setBusy(true);
-      appendLog('[info] ' + I18N[guiLang].installingFont.replace('{font}', fam));
+      setBusy(true, 'btn-install-font');
       switchSideTab('log');
+      appendRunDivider(getActionLabel('install-font') + ': ' + fam);
+      appendLog('[info] ' + I18N[guiLang].installingFont.replace('{font}', fam));
+      setStatusBanner({ level: 'running', action: 'install-font' });
       try {
         var res = await postJson('/api/install-font', { family: fam });
         if (res.ok) {
           appendLog('[ok] ' + I18N[guiLang].fontInstalledOk.replace('{font}', fam));
+          setStatusBanner({
+            level: 'ok',
+            action: 'install-font',
+            summary: { level: 'ok', okCount: 1, warnCount: 0, errCount: 0, total: 1 }
+          });
           await refreshState();
         } else {
-          appendLog('[err] ' + (res.error || 'Font install failed'));
+          var errMsg = res.error || 'Font install failed';
+          appendLog('[err] ' + errMsg);
+          setStatusBanner({
+            level: 'err',
+            action: 'install-font',
+            summary: { level: 'err', okCount: 0, warnCount: 0, errCount: 1, total: 1 },
+            errorText: errMsg
+          });
         }
       } catch (e) {
-        appendLog('[err] ' + (e && e.message ? e.message : String(e)));
+        var msg = e && e.message ? e.message : String(e);
+        appendLog('[err] ' + msg);
+        setStatusBanner({
+          level: 'err',
+          action: 'install-font',
+          summary: { level: 'err', okCount: 0, warnCount: 0, errCount: 1, total: 1 },
+          errorText: msg
+        });
       } finally {
         setBusy(false);
+        var instBtn = $('btn-install-font');
+        var lbl = instBtn ? instBtn.querySelector('[data-i18n="installFontBtn"]') : null;
+        if (lbl) lbl.textContent = I18N[guiLang].installFontBtn;
       }
     });
 
     $('btn-install').addEventListener('click', function () {
       var mode = $('btn-install').dataset.mode === 'sync' ? 'sync' : 'install';
-      executeAction(mode);
+      executeAction(mode, 'btn-install');
     });
-    $('btn-launch').addEventListener('click', function () { executeAction('launch-unsloth'); });
-    $('btn-dryrun').addEventListener('click', function () { executeAction('dry-run'); });
-    $('btn-close-app').addEventListener('click', function () { executeAction('close-unsloth'); });
-    $('btn-restore').addEventListener('click', function () { executeAction('restore'); });
-    $('btn-clear-log').addEventListener('click', function () { $('exec-log').textContent = ''; });
+    $('btn-launch').addEventListener('click', function () { executeAction('launch-unsloth', 'btn-launch'); });
+    $('btn-dryrun').addEventListener('click', function () { executeAction('dry-run', 'btn-dryrun'); });
+    $('btn-close-app').addEventListener('click', function () { executeAction('close-unsloth', 'btn-close-app'); });
+    $('btn-restore').addEventListener('click', function () { executeAction('restore', 'btn-restore'); });
+    $('btn-status-open-log').addEventListener('click', function () { switchSideTab('log'); });
+    $('btn-status-dismiss').addEventListener('click', clearStatusBanner);
+    $('btn-copy-log').addEventListener('click', async function () {
+      var text = plainLogLines.join('\n');
+      if (!text) return;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        var btn = $('btn-copy-log');
+        btn.textContent = I18N[guiLang].copiedLog;
+        setTimeout(function () {
+          if ($('btn-copy-log')) $('btn-copy-log').textContent = I18N[guiLang].copyLog;
+        }, 1500);
+      } catch (e) {}
+    });
+    $('btn-clear-log').addEventListener('click', function () {
+      $('exec-log').innerHTML = '';
+      plainLogLines = [];
+      var badge = $('log-tab-badge');
+      if (badge) badge.setAttribute('hidden', '');
+    });
 
     window.addEventListener('beforeunload', function () {
       if (navigator.sendBeacon) {
@@ -711,7 +1131,9 @@
   applyGuiLanguage();
   refreshState().then(function () {
     appendLog('[info] Unsloth RTL GUI ready');
+    scheduleFitAppWindow(true);
   }).catch(function (e) {
     appendLog('[err] Initial state load failed: ' + (e && e.message ? e.message : String(e)));
+    scheduleFitAppWindow(true);
   });
 })();

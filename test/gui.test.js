@@ -15,6 +15,10 @@ test('gui-installer: serves UI, enforces CSRF token on POST, runs dry-run, and s
         assert.equal(htmlRes.status, 200);
         const html = await htmlRes.text();
         assert.match(html, /Unsloth RTL/);
+        assert.match(html, /id="action-status-bar"/);
+        assert.match(html, /id="log-tab-badge"/);
+        assert.match(html, /id="btn-copy-log"/);
+        assert.match(html, /id="exec-log"/);
         assert.equal(html.includes('__URTL_TOKEN__'), false);
         assert.match(htmlRes.headers.get('content-security-policy') || '', /default-src 'self'/);
 
@@ -47,6 +51,23 @@ test('gui-installer: serves UI, enforces CSRF token on POST, runs dry-run, and s
         const dryJson = await dryRes.json();
         assert.equal(dryJson.ok, true);
         assert.ok(Array.isArray(dryJson.logs) && dryJson.logs.length >= 2);
+        assert.ok(dryJson.summary && dryJson.summary.level === 'ok');
+        assert.ok(dryJson.summary.okCount >= 2 && dryJson.summary.errCount === 0);
+        assert.equal(typeof dryJson.summary.durationMs, 'number');
+
+        const badRes = await fetch(info.url + 'api/action', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Urtl-Token': info.token
+            },
+            body: JSON.stringify({ action: 'nonexistent-action' })
+        });
+        assert.equal(badRes.status, 400);
+        const badJson = await badRes.json();
+        assert.equal(badJson.ok, false);
+        assert.ok(badJson.summary && badJson.summary.level === 'err');
+        assert.ok(Array.isArray(badJson.logs) && /^\[err\]/.test(badJson.logs[0]));
     } finally {
         await srv.close();
     }

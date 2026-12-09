@@ -122,20 +122,15 @@
               <input id="sw-localize-ui" type="checkbox" class="switch">
             </div>
 
-            <div class="control-row">
-              <div>
-                <label for="sw-patch-web" class="row-label" data-i18n="patchWeb">پشتیبانی هم‌زمان نسخه وب (localhost:8888)</label>
-                <p class="row-sub" data-i18n="patchWebSub">تزریق در مرورگر علاوه بر پنجره دسکتاپ</p>
+            <div class="toggle-pair">
+              <div class="toggle-box" title="تزریق در مرورگر علاوه بر پنجره دسکتاپ">
+                <label for="sw-patch-web" class="row-label" data-i18n="patchWeb">نسخه وب (8888)</label>
+                <input id="sw-patch-web" type="checkbox" class="switch" checked>
               </div>
-              <input id="sw-patch-web" type="checkbox" class="switch" checked>
-            </div>
-
-            <div class="control-row">
-              <div>
-                <label for="sw-auto-guard" class="row-label" data-i18n="autoGuard">نگهبان خودکار آپدیت (Auto-Guard)</label>
-                <p class="row-sub" data-i18n="autoGuardSub">حفظ اتصال CDP پس از آپدیت Unsloth</p>
+              <div class="toggle-box" title="حفظ اتصال CDP پس از آپدیت Unsloth">
+                <label for="sw-auto-guard" class="row-label" data-i18n="autoGuard">نگهبان آپدیت</label>
+                <input id="sw-auto-guard" type="checkbox" class="switch" checked>
               </div>
-              <input id="sw-auto-guard" type="checkbox" class="switch" checked>
             </div>
 
             <div id="font-chips-wrap" class="chips-wrap" aria-label="فونت‌های فارسی"></div>
@@ -283,7 +278,25 @@
       <section class="side-pane" aria-label="پیش‌نمایش و گزارش اجرا">
         <div class="tabs-bar" role="tablist" aria-label="نمایش خروجی">
           <button id="side-tab-preview" type="button" class="tab-btn" role="tab" aria-selected="true" aria-controls="side-panel-preview" data-side-tab="preview" data-i18n="tabPreview">پیش‌نمایش زنده چت</button>
-          <button id="side-tab-log" type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="side-panel-log" data-side-tab="log" data-i18n="tabLog">گزارش اجرا</button>
+          <button id="side-tab-log" type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="side-panel-log" data-side-tab="log">
+            <span data-i18n="tabLog">گزارش اجرا</span>
+            <span id="log-tab-badge" class="tab-badge" hidden></span>
+          </button>
+        </div>
+
+        <div id="action-status-bar" class="status-banner" role="status" aria-live="polite" hidden>
+          <span id="status-banner-icon" class="status-icon" aria-hidden="true"></span>
+          <div class="status-banner-copy">
+            <strong id="status-banner-title"></strong>
+            <span id="status-banner-detail"></span>
+          </div>
+          <button id="btn-status-open-log" type="button" class="chip-btn" data-i18n="viewLogs" hidden>نمایش لاگ</button>
+          <button id="btn-status-dismiss" type="button" class="icon-btn status-close-btn" data-i18n-title="dismiss" title="بستن" aria-label="بستن">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
         </div>
 
         <div id="side-panel-preview" class="side-panel" role="tabpanel" aria-labelledby="side-tab-preview">
@@ -327,9 +340,12 @@
         <div id="side-panel-log" class="side-panel" role="tabpanel" aria-labelledby="side-tab-log" hidden>
           <div class="log-head">
             <span data-i18n="logTitle">رویدادهای سیستم</span>
-            <button id="btn-clear-log" type="button" class="chip-btn" data-i18n="clearLog">پاک کردن</button>
+            <div class="log-head-actions">
+              <button id="btn-copy-log" type="button" class="chip-btn" data-i18n="copyLog">کپی لاگ</button>
+              <button id="btn-clear-log" type="button" class="chip-btn" data-i18n="clearLog">پاک کردن</button>
+            </div>
           </div>
-          <pre id="exec-log" class="exec-log" aria-live="polite"></pre>
+          <div id="exec-log" class="exec-log" role="log" aria-live="polite"></div>
         </div>
       </section>
     </main>
