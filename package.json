@@ -1,0 +1,18 @@
+{
+  "name": "unsloth-rtl",
+  "version": "1.0.0",
+  "description": "Smart Persian/Arabic RTL, Vazirmatn typography, live CDP injection, Web UI patcher, and GUI manager for Unsloth Studio Desktop on Windows.",
+  "license": "MIT",
+  "scripts": {
+    "build": "node tools/build-payload.js",
+    "gui": "node tools/gui-installer.js",
+    "test": "node --test test/*.test.js",
+    "status": "powershell -NoProfile -ExecutionPolicy Bypass -File ./Patch-UnslothRTL.ps1 -Status",
+    "install-rtl": "powershell -NoProfile -ExecutionPolicy Bypass -File ./Patch-UnslothRTL.ps1",
+    "uninstall-rtl": "powershell -NoProfile -ExecutionPolicy Bypass -File ./Patch-UnslothRTL.ps1 -Restore",
+    "daemon": "node tools/cdp-daemon.js"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="fa" dir="rtl" data-theme="dark" translate="no" class="notranslate">
+<head>
+  <meta charset="utf-8">
+  <meta name="google" content="notranslate">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="urtl-token" content="__URTL_TOKEN__">
+  <title>Unsloth RTL — مدیریت فارسی‌ساز</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 7h12M8 12h12M4 17h9"/>
+            <path d="M19 14l-3 3 3 3"/>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <h1>Unsloth RTL</h1>
+            <span id="version-badge" class="pill pill-muted">v1.0.0</span>
+          </div>
+          <p class="brand-sub" data-i18n="subtitle">راست‌چین هوشمند و تایپوگرافی فارسی برای Unsloth Studio</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="status-cluster" aria-live="polite">
+          <span id="desktop-pill" class="pill pill-muted">
+            <span class="dot" aria-hidden="true"></span>
+            <span id="desktop-pill-text">در حال بررسی...</span>
+          </span>
+          <span id="daemon-pill" class="pill pill-muted">--</span>
+          <span id="webui-pill" class="pill pill-muted">--</span>
+          <span id="guard-pill" class="pill pill-muted" hidden>--</span>
+          <span id="running-pill" class="pill pill-warn" hidden data-i18n="runningBadge">در حال اجرا</span>
+          <button id="btn-refresh" type="button" class="icon-btn" data-i18n-title="refresh" title="بازخوانی وضعیت" aria-label="بازخوانی وضعیت">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+              <path d="M21 3v6h-6"/>
+            </svg>
+          </button>
+          <button id="btn-path-toggle" type="button" class="icon-btn" data-i18n-title="customPathBtn" title="مسیر دلخواه Unsloth" aria-label="مسیر دلخواه Unsloth">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+            </svg>
+          </button>
+        </div>
+
+        <button id="btn-theme" type="button" class="icon-btn" data-i18n-title="toggleTheme" title="تغییر تم روشن/تاریک" aria-label="تغییر تم">
+          <svg id="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+          </svg>
+          <svg id="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+
+        <button id="btn-lang" type="button" class="chip-btn" aria-label="Switch language">EN</button>
+      </div>
+    </header>
+
+    <section id="path-bar" class="path-bar" hidden>
+      <div class="path-grid">
+        <div class="field">
+          <label for="input-desktop-path" data-i18n="desktopPathLabel">مسیر اجرای Unsloth Desktop (اختیاری):</label>
+          <input id="input-desktop-path" type="text" class="text-input ltr-input" placeholder="C:\Users\...\Unsloth Studio (Desktop)\unsloth-studio.exe">
+        </div>
+        <div class="field">
+          <label for="input-dist-path" data-i18n="distPathLabel">مسیر frontend\dist نسخه وب (اختیاری):</label>
+          <input id="input-dist-path" type="text" class="text-input ltr-input" placeholder="C:\Users\...\.unsloth\studio\...\frontend\dist">
+        </div>
+      </div>
+      <div class="path-actions">
+        <button id="btn-path-apply" type="button" class="btn btn-secondary" data-i18n="applyPath">بررسی مسیرها</button>
+      </div>
+    </section>
+
+    <main class="workspace">
+      <section class="controls-pane" aria-label="تنظیمات فارسی‌ساز">
+        <div class="tabs-bar" role="tablist" aria-label="بخش‌های تنظیمات">
+          <button id="tab-btn-main" type="button" class="tab-btn" role="tab" aria-selected="true" aria-controls="panel-main" data-tab="main" data-i18n="tabMain">سریع و فونت</button>
+          <button id="tab-btn-adv" type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-adv" data-tab="adv" data-i18n="tabAdv">تایپوگرافی و چت</button>
+        </div>
+
+        <div id="panel-main" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-main">
+          <article class="card">
+            <div class="card-head">
+              <h2 data-i18n="secPresets">پروفایل‌های آماده</h2>
+              <span class="card-hint" data-i18n="secPresetsHint">انتخاب سریع یا سفارشی‌سازی کامل</span>
+            </div>
+            <div id="preset-grid" class="preset-grid" role="group" aria-label="پروفایل‌ها"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <h2 data-i18n="secCore">نصب و قابلیت‌های اصلی</h2>
+              <span id="font-count-badge" class="pill pill-muted">0</span>
+            </div>
+
+            <div class="toggle-pair">
+              <div class="toggle-box">
+                <label for="sw-rtl" class="row-label" data-i18n="rtlShort">راست‌چین هوشمند (RTL)</label>
+                <input id="sw-rtl" type="checkbox" class="switch">
+              </div>
+              <div class="toggle-box">
+                <label for="sw-font" class="row-label" data-i18n="fontShort">فونت سفارشی فارسی</label>
+                <input id="sw-font" type="checkbox" class="switch">
+              </div>
+            </div>
+
+            <div class="control-row highlight-row">
+              <div>
+                <label for="sw-localize-ui" class="row-label" data-i18n="localizeUi">فارسی‌سازی رابط کاربری Unsloth</label>
+                <p class="row-sub" data-i18n="localizeUiSub">ترجمه دکمه‌ها و منوها (قابل بازگشت در لحظه)</p>
+              </div>
+              <input id="sw-localize-ui" type="checkbox" class="switch">
+            </div>
+
+            <div class="control-row">
+              <div>
+                <label for="sw-patch-web" class="row-label" data-i18n="patchWeb">پشتیبانی هم‌زمان نسخه وب (localhost:8888)</label>
+                <p class="row-sub" data-i18n="patchWebSub">تزریق در مرورگر علاوه بر پنجره دسکتاپ</p>
+              </div>
+              <input id="sw-patch-web" type="checkbox" class="switch" checked>
+            </div>
+
+            <div class="control-row">
+              <div>
+                <label for="sw-auto-guard" class="row-label" data-i18n="autoGuard">نگهبان خودکار آپدیت (Auto-Guard)</label>
+                <p class="row-sub" data-i18n="autoGuardSub">حفظ اتصال CDP پس از آپدیت Unsloth</p>
+              </div>
+              <input id="sw-auto-guard" type="checkbox" class="switch" checked>
+            </div>
+
+            <div id="font-chips-wrap" class="chips-wrap" aria-label="فونت‌های فارسی"></div>
+
+            <div id="font-install-bar" class="font-install-bar" hidden>
+              <span id="font-install-msg" class="font-install-msg"></span>
+              <button id="btn-install-font" type="button" class="chip-btn chip-accent">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                <span data-i18n="installFontBtn">نصب برای ویندوز</span>
+              </button>
+            </div>
+
+            <div class="field-grid">
+              <div class="field">
+                <label for="inp-font-name" data-i18n="fontName">نام فونت اصلی</label>
+                <input id="inp-font-name" type="text" class="text-input ltr-input" list="installed-fonts-list" spellcheck="false" autocomplete="off">
+                <datalist id="installed-fonts-list"></datalist>
+                <div id="err-font-name" class="field-err" role="alert" hidden>
+                  <span data-i18n="fontInvalid">فقط حروف انگلیسی، عدد، فاصله و خط تیره مجاز است.</span>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="inp-mono-font" data-i18n="monoFont">فونت بلوک کد (اختیاری)</label>
+                <input id="inp-mono-font" type="text" class="text-input ltr-input" placeholder="JetBrains Mono" spellcheck="false" autocomplete="off">
+                <div id="err-mono-font" class="field-err" role="alert" hidden>
+                  <span data-i18n="fontInvalid">فقط حروف انگلیسی، عدد، فاصله و خط تیره مجاز است.</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="field-grid">
+              <div class="field">
+                <div class="range-head">
+                  <label for="rng-line-height" data-i18n="lineHeight">فاصله خطوط فارسی</label>
+                  <span id="val-line-height" class="range-val">1.85</span>
+                </div>
+                <input id="rng-line-height" type="range" min="1.2" max="2.6" step="0.05" class="range-input">
+              </div>
+
+              <div class="field">
+                <div class="range-head">
+                  <label for="rng-text-scale" data-i18n="textScale">اندازه متن فارسی</label>
+                  <span id="val-text-scale" class="range-val">100%</span>
+                </div>
+                <input id="rng-text-scale" type="range" min="80" max="140" step="5" class="range-input">
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div id="panel-adv" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-adv" hidden>
+          <article class="card">
+            <div class="card-head">
+              <h2 data-i18n="secTypoFine">جزئیات تایپوگرافی</h2>
+            </div>
+            <div class="control-row">
+              <label for="sw-code-font" class="row-label" data-i18n="codeFont">فونت فارسی برای متن فارسی داخل کد</label>
+              <input id="sw-code-font" type="checkbox" class="switch">
+            </div>
+            <div class="control-row">
+              <label for="sw-persian-digits" class="row-label" data-i18n="persianDigits">اعداد فارسی در متن (OpenType ss01)</label>
+              <input id="sw-persian-digits" type="checkbox" class="switch">
+            </div>
+            <div class="control-row">
+              <label for="sw-letter-spacing" class="row-label" data-i18n="fixLetterSpacing">اصلاح فاصله حروف در تیترها</label>
+              <input id="sw-letter-spacing" type="checkbox" class="switch">
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <h2 data-i18n="secChatDir">جهت‌دهی چت و بخش تفکر</h2>
+            </div>
+            <div class="control-row">
+              <span class="row-label" data-i18n="dirMode">الگوریتم تشخیص جهت</span>
+              <div class="seg-group" id="seg-mode" role="group" aria-label="Detection mode">
+                <button type="button" class="seg-btn" data-val="smart" data-i18n="optSmart">هوشمند</button>
+                <button type="button" class="seg-btn" data-val="auto" data-i18n="optAuto">خودکار</button>
+                <button type="button" class="seg-btn" data-val="force" data-i18n="optForce">همیشه RTL</button>
+              </div>
+            </div>
+            <div class="control-row">
+              <span class="row-label" data-i18n="inputDir">جهت کادر نوشتن پیام</span>
+              <div class="seg-group" id="seg-input-dir" role="group" aria-label="Composer direction">
+                <button type="button" class="seg-btn" data-val="auto" data-i18n="optAuto">خودکار</button>
+                <button type="button" class="seg-btn" data-val="rtl" data-i18n="optRtl">راست</button>
+                <button type="button" class="seg-btn" data-val="ltr" data-i18n="optLtr">چپ</button>
+              </div>
+            </div>
+            <div class="control-row">
+              <label for="sw-reasoning" class="row-label" data-i18n="reasoningRtl">راست‌چین بلوک‌های تفکر (Reasoning)</label>
+              <input id="sw-reasoning" type="checkbox" class="switch">
+            </div>
+            <div class="control-row">
+              <label for="sw-lists" class="row-label" data-i18n="listsRtl">فهرست‌ها و بولت‌های RTL</label>
+              <input id="sw-lists" type="checkbox" class="switch">
+            </div>
+            <div class="control-row">
+              <label for="sw-tables" class="row-label" data-i18n="tablesRtl">جدول‌های فارسی RTL</label>
+              <input id="sw-tables" type="checkbox" class="switch">
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <h2 data-i18n="secPanelOpts">پنل زنده داخل Unsloth</h2>
+            </div>
+            <div class="control-row">
+              <label for="sw-fab" class="row-label" data-i18n="showFab">نمایش دکمه شناور سریع</label>
+              <input id="sw-fab" type="checkbox" class="switch">
+            </div>
+            <div class="control-row">
+              <span class="row-label" data-i18n="accentMode">رنگ تاکیدی پنل</span>
+              <div class="seg-group" id="seg-accent" role="group" aria-label="Panel accent">
+                <button type="button" class="seg-btn" data-val="unsloth">
+                  <span class="swatch-dot" style="background:#17b88b" aria-hidden="true"></span>
+                  <span>Unsloth</span>
+                </button>
+                <button type="button" class="seg-btn" data-val="blue">
+                  <span class="swatch-dot" style="background:#2c84db" aria-hidden="true"></span>
+                  <span data-i18n="accBlue">آبی</span>
+                </button>
+                <button type="button" class="seg-btn" data-val="neutral">
+                  <span class="swatch-dot" style="background:#8e9894" aria-hidden="true"></span>
+                  <span data-i18n="accNeutral">خنثی</span>
+                </button>
+              </div>
+            </div>
+            <div class="control-row">
+              <span class="row-label" data-i18n="panelLang">زبان پنل داخل برنامه</span>
+              <div class="seg-group" id="seg-panel-lang" role="group" aria-label="In-app panel language">
+                <button type="button" class="seg-btn" data-val="fa">فارسی</button>
+                <button type="button" class="seg-btn" data-val="en">English</button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="side-pane" aria-label="پیش‌نمایش و گزارش اجرا">
+        <div class="tabs-bar" role="tablist" aria-label="نمایش خروجی">
+          <button id="side-tab-preview" type="button" class="tab-btn" role="tab" aria-selected="true" aria-controls="side-panel-preview" data-side-tab="preview" data-i18n="tabPreview">پیش‌نمایش زنده چت</button>
+          <button id="side-tab-log" type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="side-panel-log" data-side-tab="log" data-i18n="tabLog">گزارش اجرا</button>
+        </div>
+
+        <div id="side-panel-preview" class="side-panel" role="tabpanel" aria-labelledby="side-tab-preview">
+          <div id="preview-shell" class="preview-shell">
+            <div class="pv-header">
+              <span class="pv-model-chip"><bdi dir="ltr">unsloth/Qwen4-35B-GGUF</bdi></span>
+              <span id="pv-nav-chat" class="pv-nav-label">Chat</span>
+            </div>
+
+            <div class="pv-thread">
+              <div class="pv-user-msg">
+                <p id="pv-user-p">فایل <code dir="ltr">train_lora.py</code> را با دقت 16-bit بررسی کن و خروجی را خلاصه بنویس.</p>
+              </div>
+
+              <div id="pv-reasoning" class="pv-reasoning">
+                <div class="pv-reasoning-head">
+                  <span id="pv-thinking-lbl">Thinking</span>
+                  <span class="pv-meta"><bdi dir="ltr">1.4s</bdi></span>
+                </div>
+                <p id="pv-reasoning-p" class="pv-reasoning-body">بررسی پارامترهای <code dir="ltr">LoRA r=16</code> و نرخ یادگیری 0.0002 برای مدل فارسی...</p>
+              </div>
+
+              <div class="pv-assistant-msg">
+                <h3 id="pv-h3">نتیجه تنظیمات بهینه مدل</h3>
+                <p id="pv-assist-p">مدل با موفقیت روی 4 لایه اصلی پیکربندی شد و مصرف حافظه حدود 14.2 گیگابایت است.</p>
+                <ul id="pv-ul">
+                  <li>پشتیبانی کامل از متن ترکیبی با <code dir="ltr">Vazirmatn</code></li>
+                  <li>جداسازی خودکار بلوک‌های کد و فرمول</li>
+                </ul>
+                <pre class="pv-code"><code>model, tokenizer = FastLanguageModel.from_pretrained("unsloth/Qwen4-35B")</code></pre>
+              </div>
+            </div>
+
+            <div class="pv-composer">
+              <input id="pv-input" type="text" class="pv-composer-input" value="سلام، یک مثال کوتاه با FastLanguageModel بنویس..." aria-label="پیش‌نمایش کادر تایپ">
+              <button id="pv-send-btn" type="button" class="pv-send-btn">Send</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="side-panel-log" class="side-panel" role="tabpanel" aria-labelledby="side-tab-log" hidden>
+          <div class="log-head">
+            <span data-i18n="logTitle">رویدادهای سیستم</span>
+            <button id="btn-clear-log" type="button" class="chip-btn" data-i18n="clearLog">پاک کردن</button>
+          </div>
+          <pre id="exec-log" class="exec-log" aria-live="polite"></pre>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer-bar">
+      <div class="footer-primary">
+        <button id="btn-install" type="button" class="btn btn-primary" data-i18n="btnInstall">نصب و فعال‌سازی فارسی‌ساز</button>
+        <button id="btn-launch" type="button" class="btn btn-secondary" data-i18n="btnLaunch">اجرای Unsloth</button>
+      </div>
+      <div class="footer-secondary">
+        <button id="btn-dryrun" type="button" class="btn btn-ghost" data-i18n="btnDryRun">تست بدون تغییر</button>
+        <button id="btn-close-app" type="button" class="btn btn-ghost" data-i18n="btnCloseApp" hidden>بستن Unsloth</button>
+        <button id="btn-restore" type="button" class="btn btn-danger" data-i18n="btnRestore">حذف و بازگردانی</button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
