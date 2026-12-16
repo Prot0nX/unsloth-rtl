@@ -2,7 +2,16 @@
 
 [نسخه فارسی (README.fa.md)](README.fa.md)
 
-Unsloth RTL adds automatic Persian and Arabic RTL layout, custom Persian typography (`Vazirmatn` by default), optional UI translation, and a local management GUI to Unsloth Studio Desktop and Unsloth Web UI (`localhost:8888`) on Windows.
+Unsloth RTL adds automatic Persian and Arabic RTL layout, Persian typography (`Vazirmatn` by default), optional UI translation, and a local management GUI to Unsloth Studio on Windows. All files stay outside Unsloth's own installation directory so updates do not remove it.
+
+## How v2 survives Unsloth updates
+
+Version 2 does not edit files inside Unsloth Studio or `frontend/dist`, and it does not replace shortcuts with `.vbs` wrappers:
+
+1. Per-app WebView2 registry policy: the installer writes `--remote-debugging-port=19229 --remote-allow-origins=*` for `unsloth-studio.exe` under `HKCU\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments`. Because this lives in the current user's registry, WebView2 keeps CDP enabled whether Unsloth starts from a shortcut, a pinned taskbar icon, or its own updater. No administrator rights are needed.
+2. External runtime and background daemon: runtime files are staged in `%LOCALAPPDATA%\unsloth-rtl`, and `cdp-daemon.js` starts silently at sign-in via `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\UnslothRTL-Daemon`.
+3. Update Guardian: `guardian.js` tracks the size and modification time of `unsloth-studio.exe`. If Unsloth is running without CDP (for example, when installed while the app was already open), the Guardian repairs the WebView2 policy and follows your recovery setting (`auto`, `prompt`, or `off`). In `auto` mode, it restarts Unsloth once only when the binary changed within the last 3 minutes; otherwise it shows a confirmation dialog in Persian.
+4. Automatic v1 cleanup: upgrading from v1 restores any `launch-unsloth-rtl.vbs` shortcuts back to `unsloth-studio.exe` and removes leftover `index.html.fa-orig` and `UNSLOTH_RTL_START` artifacts without overwriting newer `index.html` files.
 
 ## Screenshots
 
@@ -10,20 +19,20 @@ Unsloth RTL adds automatic Persian and Arabic RTL layout, custom Persian typogra
 
 ![Unsloth RTL GUI execution log](docs/screenshots/gui-logs.png)
 
-## What it does
+## Features
 
-- Detects mixed Persian/Arabic and English text per paragraph, Streamdown Markdown list, user message, and reasoning block, and ignores leading filenames, URLs, emojis, and bullets when choosing direction.
+- Detects mixed Persian/Arabic and English text per paragraph, Streamdown Markdown list, user message, and reasoning block, ignoring leading filenames, URLs, emojis, and bullets when choosing direction.
 - Votes on table cell content so tables with numeric or English ID columns keep the right direction for Persian rows.
 - Keeps code blocks, tool call arguments and results, and `KaTeX` or MathJax formulas `LTR` and monospace.
 - Applies `Vazirmatn` (variable or static weights from Regular through Black) across the Unsloth root tokens, message threads, composer input, and headings, resets RTL heading `letter-spacing` to zero, and supports optional `ss01` Persian digits.
-- Adds a native sidebar toggle (`RTL فارسی`) above settings along with an in-app draggable control panel, four presets (`Standard`, `Full Persian`, `Reading`, `Dev`), and live sync across tabs.
-- Includes a local desktop GUI manager (`install-gui.cmd`) with a real-time miniature chat preview, one-click installation of eight SIL OFL Persian fonts (`Vazirmatn`, `Estedad`, `Shabnam`, `Sahel`, `Mikhak`, `Samim`, `Parastoo`, `Tanha`), custom font input, execution status banner, and color-coded operation logs.
+- Adds a sidebar toggle (`RTL فارسی`) above settings along with an in-app draggable control panel, four presets (`Standard`, `Full Persian`, `Reading`, `Dev`), and live sync across tabs.
+- Includes a local desktop GUI manager (`install-gui.cmd`) with a live chat preview, one-click installation of eight SIL OFL Persian fonts (`Vazirmatn`, `Estedad`, `Shabnam`, `Sahel`, `Mikhak`, `Samim`, `Parastoo`, `Tanha`), custom font input, execution status banner, and color-coded operation logs.
 
 ## Requirements
 
 - Windows 10 or Windows 11
 - Node.js 22 or newer on `PATH`
-- Unsloth Studio Desktop and/or Unsloth Studio Web UI
+- Unsloth Studio Desktop
 
 ## Installation
 
@@ -42,36 +51,36 @@ cd unsloth-rtl
 npm run gui
 ```
 
-3. Choose a preset and Persian font (if the selected font is missing on Windows, click "Install to Windows").
-4. Click "Install & Activate" (or "Save & Sync Live" after initial setup). Review the execution log tab to confirm every step passed.
-5. Click "Launch Unsloth", or launch Unsloth Studio from your updated Desktop or Start Menu shortcut.
+3. Choose a preset, recovery mode (`Auto`, `Prompt`, or `Off`), and Persian font. If the selected font is missing on Windows, click "Install to Windows".
+4. Click "Install & Activate" (or "Save & Sync Live" after initial setup) and check the execution log tab.
+5. Start Unsloth normally from any shortcut or click "Launch Unsloth" (or "Relaunch to Activate" if Unsloth was already running without CDP).
 
 ### Command line
 
 Double-click `install.cmd` for default settings, or run `Patch-UnslothRTL.ps1` with parameters:
 
 ```powershell
-# Install with defaults (Standard preset, Vazirmatn, Web UI patch, Auto-Guard)
+# Install with defaults (Standard preset, Vazirmatn, Auto recovery, HKCU Run auto-start)
 .\install.cmd
 
 # Install Full Persian profile with UI translation and Persian digits
 powershell -NoProfile -ExecutionPolicy Bypass -File .\Patch-UnslothRTL.ps1 -Preset full-fa -Font Vazirmatn -LocalizeUi -PersianDigits
 
-# Sync settings only without recreating shortcuts
+# Sync settings only
 powershell -NoProfile -ExecutionPolicy Bypass -File .\Patch-UnslothRTL.ps1 -SyncOnly
 
-# Preview the build and patch without writing to Unsloth files
+# Preview build, WebView2 policy, and Guardian policy without modifying the system
 powershell -NoProfile -ExecutionPolicy Bypass -File .\Patch-UnslothRTL.ps1 -DryRun
 
-# Check installation, daemon, shortcut, and Auto-Guard status
+# Check installation, WebView2 policy, daemon, Guardian, and live CDP status
 npm run status
 ```
 
-Useful `Patch-UnslothRTL.ps1` switches: `-NoWebPatch`, `-NoAutoGuard`, `-Launch`, `-DesktopPath <exe>`, and `-DistDir <path>`.
+Other `Patch-UnslothRTL.ps1` switches: `-Recovery <auto|prompt|off>`, `-NoAutoStart`, `-Launch`, and `-DesktopPath <exe>`.
 
 ## Keyboard shortcuts
 
-Shortcuts work inside Unsloth Studio Desktop and Web UI when focus is active in the window:
+Shortcuts work inside Unsloth Studio when the window has focus:
 
 | Shortcut | Action |
 | :--- | :--- |
@@ -79,21 +88,15 @@ Shortcuts work inside Unsloth Studio Desktop and Web UI when focus is active in 
 | `Ctrl+Alt+Shift+R` | Toggle RTL mode on or off |
 | `Ctrl+Alt+Shift+D` | Copy a diagnostic report to clipboard |
 
-## How it works
-
-The installer stages runtime files under `%LOCALAPPDATA%\unsloth-rtl` without modifying `unsloth-studio.exe`. A silent launcher (`launch-unsloth-rtl.vbs`) starts Unsloth Studio with `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` pointing to local CDP port `19229`, while `tools/cdp-daemon.js` watches open WebView2 pages and injects or updates `unsloth-rtl.js` live.
-
-When Unsloth Web UI (`studio\frontend\dist\index.html`) is found, the patcher injects local `/unsloth-rtl.js` and `/unsloth-rtl-config.json` references using a reversible backup (`index.html.fa-orig`) that respects strict CSP rules. A user-level Scheduled Task named `UnslothRTL-AutoGuard` (with a `HKCU\...\Run` fallback when scheduled task registration is restricted) restores shortcuts and Web UI patches after Unsloth updates.
-
 ## Uninstall and restore
 
-You can revert all changes in any of three ways:
+You can revert all changes in three ways:
 
 - Open `install-gui.cmd` and click "Restore Original".
 - Double-click `uninstall.cmd`.
 - Run `npm run uninstall-rtl` (or `.\Patch-UnslothRTL.ps1 -Restore`).
 
-Uninstalling removes live injections from open windows, stops the CDP daemon, removes the `UnslothRTL-AutoGuard` task, restores original Desktop and Start Menu shortcuts, restores `index.html.fa-orig` in Web UI, and deletes `%LOCALAPPDATA%\unsloth-rtl`.
+Uninstalling removes live injections from open windows, stops the CDP daemon, deletes the `UnslothRTL-Daemon` auto-start entry and the `unsloth-studio.exe` WebView2 HKCU policy, cleans any leftover v1 shortcuts or `.fa-orig` files, and deletes `%LOCALAPPDATA%\unsloth-rtl`.
 
 ## Development
 

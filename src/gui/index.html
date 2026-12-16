@@ -35,7 +35,7 @@
             <span id="desktop-pill-text">در حال بررسی...</span>
           </span>
           <span id="daemon-pill" class="pill pill-muted">--</span>
-          <span id="webui-pill" class="pill pill-muted">--</span>
+          <span id="policy-pill" class="pill pill-muted">--</span>
           <span id="guard-pill" class="pill pill-muted" hidden>--</span>
           <span id="running-pill" class="pill pill-warn" hidden data-i18n="runningBadge">در حال اجرا</span>
           <button id="btn-refresh" type="button" class="icon-btn" data-i18n-title="refresh" title="بازخوانی وضعیت" aria-label="بازخوانی وضعیت">
@@ -71,13 +71,9 @@
           <label for="input-desktop-path" data-i18n="desktopPathLabel">مسیر اجرای Unsloth Desktop (اختیاری):</label>
           <input id="input-desktop-path" type="text" class="text-input ltr-input" placeholder="C:\Users\...\Unsloth Studio (Desktop)\unsloth-studio.exe">
         </div>
-        <div class="field">
-          <label for="input-dist-path" data-i18n="distPathLabel">مسیر frontend\dist نسخه وب (اختیاری):</label>
-          <input id="input-dist-path" type="text" class="text-input ltr-input" placeholder="C:\Users\...\.unsloth\studio\...\frontend\dist">
-        </div>
       </div>
       <div class="path-actions">
-        <button id="btn-path-apply" type="button" class="btn btn-secondary" data-i18n="applyPath">بررسی مسیرها</button>
+        <button id="btn-path-apply" type="button" class="btn btn-secondary" data-i18n="applyPath">بررسی مسیر</button>
       </div>
     </section>
 
@@ -122,14 +118,20 @@
               <input id="sw-localize-ui" type="checkbox" class="switch">
             </div>
 
-            <div class="toggle-pair">
-              <div class="toggle-box" title="تزریق در مرورگر علاوه بر پنجره دسکتاپ">
-                <label for="sw-patch-web" class="row-label" data-i18n="patchWeb">نسخه وب (8888)</label>
-                <input id="sw-patch-web" type="checkbox" class="switch" checked>
+            <div class="control-row">
+              <div>
+                <label for="sw-auto-start" class="row-label" data-i18n="autoStart">شروع خودکار سرویس با ویندوز</label>
+                <p class="row-sub" data-i18n="autoStartSub">اجرای بی‌صدای سرویس CDP بدون نیاز به دستکاری فایل‌های Unsloth</p>
               </div>
-              <div class="toggle-box" title="حفظ اتصال CDP پس از آپدیت Unsloth">
-                <label for="sw-auto-guard" class="row-label" data-i18n="autoGuard">نگهبان آپدیت</label>
-                <input id="sw-auto-guard" type="checkbox" class="switch" checked>
+              <input id="sw-auto-start" type="checkbox" class="switch" checked>
+            </div>
+
+            <div class="control-row">
+              <span class="row-label" data-i18n="recoveryMode">بازیابی پس از آپدیت</span>
+              <div class="seg-group" id="seg-recovery" role="group" aria-label="Post-update recovery">
+                <button type="button" class="seg-btn" data-val="auto" data-i18n="recAuto">خودکار</button>
+                <button type="button" class="seg-btn" data-val="prompt" data-i18n="recPrompt">بپرس</button>
+                <button type="button" class="seg-btn" data-val="off" data-i18n="recOff">خاموش</button>
               </div>
             </div>
 
@@ -357,6 +359,7 @@
       </div>
       <div class="footer-secondary">
         <button id="btn-dryrun" type="button" class="btn btn-ghost" data-i18n="btnDryRun">تست بدون تغییر</button>
+        <button id="btn-relaunch" type="button" class="btn btn-secondary" data-i18n="btnRelaunch" hidden>راه‌اندازی مجدد برای فعال‌سازی</button>
         <button id="btn-close-app" type="button" class="btn btn-ghost" data-i18n="btnCloseApp" hidden>بستن Unsloth</button>
         <button id="btn-restore" type="button" class="btn btn-danger" data-i18n="btnRestore">حذف و بازگردانی</button>
       </div>

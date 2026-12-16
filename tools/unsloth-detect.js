@@ -5,6 +5,12 @@ const path = require('path');
 const os = require('os');
 const { execFileSync } = require('child_process');
 
+const WEBVIEW2_POLICY_PATH = 'HKCU:\\Software\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments';
+const WEBVIEW2_VALUE_NAME = 'unsloth-studio.exe';
+const RUN_KEY_PATH = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run';
+const RUN_VALUE_NAME = 'UnslothRTL-Daemon';
+const LEGACY_TASK_NAME = 'UnslothRTL-AutoGuard';
+
 const CURATED_FONTS = [
     'Vazirmatn', 'Estedad', 'Shabnam', 'Sahel', 'Mikhak', 'Samim', 'Parastoo', 'Tanha',
     'Vazirmatn FD', 'Vazirmatn NL', 'Vazir', 'Dana', 'Yekan Bakh', 'YekanBakh',
@@ -81,6 +87,30 @@ function resolveWebDistDir(customDist, env) {
     return '';
 }
 
+function inspectLegacyWebPatch(distDir) {
+    if (!distDir) {
+        return { found: false, distDir: '', patched: false, hasBackup: false, hasLegacyArtifacts: false };
+    }
+    const indexPath = path.join(distDir, 'index.html');
+    const backupPath = indexPath + '.fa-orig';
+    let patched = false;
+    try {
+        const html = fs.readFileSync(indexPath, 'utf8');
+        patched = html.indexOf('UNSLOTH_RTL_START') !== -1 || html.indexOf('/unsloth-rtl.js') !== -1;
+    } catch (e) {}
+    const hasBackup = fs.existsSync(backupPath);
+    const hasPayload = fs.existsSync(path.join(distDir, 'unsloth-rtl.js'));
+    const hasConfig = fs.existsSync(path.join(distDir, 'unsloth-rtl-config.js'));
+    return {
+        found: true,
+        distDir: distDir,
+        indexPath: indexPath,
+        patched: patched,
+        hasBackup: hasBackup,
+        hasLegacyArtifacts: patched || hasBackup || hasPayload || hasConfig
+    };
+}
+
 function readDaemonState(runtimeDir) {
     const dir = runtimeDir || getRuntimeDir();
     const statePath = path.join(dir, 'daemon-state.json');
@@ -109,24 +139,54 @@ function readDaemonState(runtimeDir) {
     return { pid: pid, alive: alive, state: state };
 }
 
-function inspectWebUi(distDir) {
-    if (!distDir) {
-        return { found: false, distDir: '', patched: false, hasBackup: false };
-    }
-    const indexPath = path.join(distDir, 'index.html');
-    const backupPath = indexPath + '.fa-orig';
-    let patched = false;
+function readRelaunchStatus(runtimeDir, maxAgeMs) {
+    const dir = runtimeDir || getRuntimeDir();
+    const limit = maxAgeMs !== undefined ? maxAgeMs : 120000;
+    const statusPath = path.join(dir, 'relaunch-status.json');
+    if (!fs.existsSync(statusPath)) return null;
     try {
-        const html = fs.readFileSync(indexPath, 'utf8');
-        patched = html.indexOf('UNSLOTH_RTL_START') !== -1 || html.indexOf('/unsloth-rtl.js') !== -1;
-    } catch (e) {}
-    return {
-        found: true,
-        distDir: distDir,
-        indexPath: indexPath,
-        patched: patched,
-        hasBackup: fs.existsSync(backupPath)
-    };
+        const parsed = JSON.parse(fs.readFileSync(statusPath, 'utf8'));
+        if (!parsed || typeof parsed !== 'object' || typeof parsed.at !== 'number') return null;
+        if (limit > 0 && Date.now() - parsed.at > limit) return null;
+        return parsed;
+    } catch (e) {
+        return null;
+    }
+}
+
+function readJsonSafe(filePath, fallback) {
+    try {
+        if (!filePath || !fs.existsSync(filePath)) return fallback;
+        return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    } catch (e) {
+        return fallback;
+    }
+}
+
+function shortcutScanDirs(env, home) {
+    const e = env || process.env;
+    const h = home || os.homedir();
+    const appData = e.APPDATA || path.join(h, 'AppData', 'Roaming');
+    const quickLaunch = path.join(appData, 'Microsoft', 'Internet Explorer', 'Quick Launch');
+    const dirs = [
+        path.join(h, 'Desktop'),
+        e.OneDrive && path.join(e.OneDrive, 'Desktop'),
+        e.OneDriveConsumer && path.join(e.OneDriveConsumer, 'Desktop'),
+        e.OneDriveCommercial && path.join(e.OneDriveCommercial, 'Desktop'),
+        path.join(appData, 'Microsoft', 'Windows', 'Start Menu', 'Programs'),
+        path.join(quickLaunch, 'User Pinned', 'TaskBar'),
+        path.join(quickLaunch, 'User Pinned', 'StartMenu'),
+        quickLaunch,
+        e.PUBLIC && path.join(e.PUBLIC, 'Desktop'),
+        e.ProgramData && path.join(e.ProgramData, 'Microsoft', 'Windows', 'Start Menu', 'Programs')
+    ].filter(Boolean);
+    const seen = new Set();
+    return dirs.filter(function (d) {
+        const key = d.replace(/[\\/]+$/, '').toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+    });
 }
 
 function inspectSystem(opts) {
@@ -134,43 +194,60 @@ function inspectSystem(opts) {
     const exePath = resolveDesktopExe(options.customDesktopPath);
     const distDir = resolveWebDistDir(options.customDistDir);
     const runtimeDir = getRuntimeDir();
-    const webUi = inspectWebUi(distDir);
+    const legacyWeb = inspectLegacyWebPatch(distDir);
     const daemon = readDaemonState(runtimeDir);
+    const guardianRaw = readJsonSafe(path.join(runtimeDir, 'guardian-state.json'), {});
+    const relaunchStatus = readRelaunchStatus(runtimeDir);
     const pluginInstalled = fs.existsSync(path.join(runtimeDir, 'plugin', 'unsloth-rtl.js'));
-    const launcherInstalled = fs.existsSync(path.join(runtimeDir, 'launch-unsloth-rtl.vbs'));
+    const scanDirs = shortcutScanDirs();
 
+    const psQuote = function (s) { return "'" + String(s || '').replace(/'/g, "''") + "'"; };
     const psScript = [
         '$ErrorActionPreference = "SilentlyContinue"',
+        '$ProgressPreference = "SilentlyContinue"',
         '$exe = $env:URTL_EXE_PATH',
         '$ver = ""',
-        '$runningCount = 0',
         'if ($exe -and (Test-Path $exe)) {',
         '  try { $ver = [string](Get-Item $exe).VersionInfo.ProductVersion } catch {}',
         '}',
         '$procs = @(Get-Process -Name "unsloth-studio" -ErrorAction SilentlyContinue)',
         '$runningCount = $procs.Count',
-        '$desk = [Environment]::GetFolderPath("Desktop")',
-        '$prog = [Environment]::GetFolderPath("Programs")',
-        '$sh = New-Object -ComObject WScript.Shell',
-        '$shortcuts = @()',
-        'foreach ($p in @((Join-Path $desk "Unsloth.lnk"), (Join-Path $prog "Unsloth.lnk"))) {',
-        '  if (Test-Path $p) {',
-        '    $l = $sh.CreateShortcut($p)',
-        '    $managed = ($l.TargetPath -match "wscript" -and $l.Arguments -match "launch-unsloth-rtl\\.vbs") -or ($l.Arguments -match "unsloth-rtl")',
-        '    $shortcuts += @{ path = $p; target = [string]$l.TargetPath; args = [string]$l.Arguments; managed = [bool]$managed }',
+        '$polPath = ' + psQuote(WEBVIEW2_POLICY_PATH),
+        '$polValName = ' + psQuote(WEBVIEW2_VALUE_NAME),
+        '$polVal = ""',
+        'try { $polObj = Get-ItemProperty -Path $polPath -Name $polValName -ErrorAction SilentlyContinue; if ($polObj) { $polVal = [string]$polObj.$polValName } } catch {}',
+        '$runPath = ' + psQuote(RUN_KEY_PATH),
+        '$runValName = ' + psQuote(RUN_VALUE_NAME),
+        '$runCmd = ""',
+        'try { $runObj = Get-ItemProperty -Path $runPath -Name $runValName -ErrorAction SilentlyContinue; if ($runObj) { $runCmd = [string]$runObj.$runValName } } catch {}',
+        '$legacyGuard = $false',
+        'try {',
+        '  if (Get-ScheduledTask -TaskName ' + psQuote(LEGACY_TASK_NAME) + ' -ErrorAction SilentlyContinue) { $legacyGuard = $true }',
+        '  $lg = (Get-ItemProperty -Path $runPath -Name ' + psQuote(LEGACY_TASK_NAME) + ' -ErrorAction SilentlyContinue).' + psQuote(LEGACY_TASK_NAME),
+        '  if ($lg) { $legacyGuard = $true }',
+        '} catch {}',
+        '$dirs = New-Object System.Collections.Generic.List[string]',
+        'foreach ($d in @(' + scanDirs.map(psQuote).join(', ') + ')) { if ($d) { $dirs.Add($d) } }',
+        'foreach ($k in @("Desktop", "Programs", "CommonDesktopDirectory", "CommonPrograms")) { try { $p = [Environment]::GetFolderPath($k); if ($p) { $dirs.Add($p) } } catch {} }',
+        '$seenD = @{}; $lnkFiles = New-Object System.Collections.Generic.List[string]',
+        'foreach ($d in $dirs) {',
+        '  $dk = $d.TrimEnd("\\").ToLowerInvariant()',
+        '  if ($seenD.ContainsKey($dk) -or -not (Test-Path -LiteralPath $d)) { continue }',
+        '  $seenD[$dk] = $true',
+        '  Get-ChildItem -LiteralPath $d -Filter "*.lnk" -File -ErrorAction SilentlyContinue | ForEach-Object { $lnkFiles.Add($_.FullName) }',
+        '  Get-ChildItem -LiteralPath $d -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match "^unsloth" } | ForEach-Object {',
+        '    Get-ChildItem -LiteralPath $_.FullName -Filter "*.lnk" -File -ErrorAction SilentlyContinue | ForEach-Object { $lnkFiles.Add($_.FullName) }',
         '  }',
         '}',
-        '$guard = @{ registered = $false; enabled = $false; state = "Missing" }',
-        'try {',
-        '  $gt = Get-ScheduledTask -TaskName "UnslothRTL-AutoGuard" -ErrorAction SilentlyContinue',
-        '  if ($gt) {',
-        '    $st = [string]$gt.State',
-        '    $guard = @{ registered = $true; enabled = ($st -ne "Disabled"); state = $st }',
-        '  } else {',
-        '    $rv = (Get-ItemProperty -Path "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run" -Name "UnslothRTL-AutoGuard" -ErrorAction SilentlyContinue)."UnslothRTL-AutoGuard"',
-        '    if ($rv) { $guard = @{ registered = $true; enabled = $true; state = "Ready (HKCU)" } }',
-        '  }',
-        '} catch {}',
+        '$sh = New-Object -ComObject WScript.Shell',
+        '$seenF = @{}; $legacyVbs = @()',
+        'foreach ($f in $lnkFiles) {',
+        '  $fk = $f.ToLowerInvariant(); if ($seenF.ContainsKey($fk)) { continue }; $seenF[$fk] = $true',
+        '  try {',
+        '    $l = $sh.CreateShortcut($f)',
+        '    if (([string]$l.Arguments) -match "launch-unsloth-rtl\\.vbs") { $legacyVbs += $f }',
+        '  } catch {}',
+        '}',
         '$entries = @()',
         'foreach ($k in @("HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Fonts", "HKCU:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Fonts")) {',
         '  $props = Get-ItemProperty -Path $k',
@@ -180,7 +257,7 @@ function inspectSystem(opts) {
         '    $entries += @{ name = [string]$p.Name; file = [string]$p.Value }',
         '  }',
         '}',
-        '$curated = @(' + CURATED_FONTS.map(function (f) { return "'" + f.replace(/'/g, "''") + "'"; }).join(',') + ')',
+        '$curated = @(' + CURATED_FONTS.map(psQuote).join(',') + ')',
         '$fonts = @()',
         '$fontFiles = @{}',
         'function Resolve-FontPath($val) {',
@@ -210,20 +287,23 @@ function inspectSystem(opts) {
         '    $fontFiles[$f] = @{ "400" = [string]$reg.path; "700" = [string]$bold.path }',
         '  }',
         '}',
-        '@{ version = $ver; isRunning = ($runningCount -gt 0); runningCount = $runningCount; shortcuts = $shortcuts; guardTask = $guard; fonts = $fonts; fontFiles = $fontFiles } | ConvertTo-Json -Depth 5 -Compress'
+        '@{ version = $ver; isRunning = ($runningCount -gt 0); runningCount = $runningCount; policyValue = $polVal; runCmd = $runCmd; legacyGuard = [bool]$legacyGuard; legacyVbs = $legacyVbs; fonts = $fonts; fontFiles = $fontFiles } | ConvertTo-Json -Depth 5 -Compress'
     ].join('\n');
 
     let psData = {
         version: '',
         isRunning: false,
         runningCount: 0,
-        shortcuts: [],
-        guardTask: { registered: false, enabled: false, state: 'Missing' },
+        policyValue: '',
+        runCmd: '',
+        legacyGuard: false,
+        legacyVbs: [],
         fonts: [],
         fontFiles: {}
     };
     try {
-        const raw = execFileSync('powershell.exe', ['-NoProfile', '-Command', psScript], {
+        const encoded = Buffer.from(psScript, 'utf16le').toString('base64');
+        const raw = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', encoded], {
             encoding: 'utf8',
             env: Object.assign({}, process.env, { URTL_EXE_PATH: exePath || '' }),
             timeout: 12000,
@@ -232,7 +312,12 @@ function inspectSystem(opts) {
         if (raw) psData = JSON.parse(raw);
     } catch (e) {}
 
-    const shortcutsManaged = Array.isArray(psData.shortcuts) && psData.shortcuts.some(function (s) { return s.managed; });
+    const polValue = String(psData.policyValue || '');
+    const runCmd = String(psData.runCmd || '');
+    const legacyVbsShortcuts = Array.isArray(psData.legacyVbs) ? psData.legacyVbs : (psData.legacyVbs ? [psData.legacyVbs] : []);
+    const savedProfile = readSavedProfile();
+    const recoveryMode = (savedProfile && savedProfile.recovery) || 'auto';
+
     return {
         desktop: {
             found: !!exePath,
@@ -242,24 +327,44 @@ function inspectSystem(opts) {
             isRunning: !!psData.isRunning,
             runningCount: Number(psData.runningCount || 0)
         },
-        webUi: webUi,
+        legacyWeb: legacyWeb,
         runtime: {
             runtimeDir: runtimeDir,
             pluginInstalled: pluginInstalled,
-            launcherInstalled: launcherInstalled,
-            shortcutsManaged: shortcutsManaged,
-            shortcuts: Array.isArray(psData.shortcuts) ? psData.shortcuts : [],
+            webview2Policy: {
+                configured: polValue.indexOf('--remote-debugging-port=') !== -1,
+                matchesPort: polValue.indexOf('--remote-debugging-port=19229') !== -1,
+                value: polValue
+            },
+            autoStart: {
+                registered: Boolean(runCmd),
+                method: runCmd ? 'hkcu-run' : 'none',
+                command: runCmd
+            },
+            legacyGuardPresent: !!psData.legacyGuard,
+            legacyVbsShortcuts: legacyVbsShortcuts,
             daemon: daemon,
-            guardTask: psData.guardTask || { registered: false, enabled: false, state: 'Missing' }
+            guardian: {
+                recoveryMode: recoveryMode,
+                lastGoodAt: Number(guardianRaw.lastGoodAt) || 0,
+                lastUpdateRecoveredAt: Number(guardianRaw.lastUpdateRecoveredAt) || 0,
+                lastDecision: guardianRaw.lastDecision || null
+            },
+            relaunchStatus: relaunchStatus
         },
         fonts: Array.isArray(psData.fonts) ? psData.fonts : [],
         fontFiles: psData.fontFiles || {},
         profilePath: getProfilePath(),
-        savedProfile: readSavedProfile()
+        savedProfile: savedProfile
     };
 }
 
 module.exports = {
+    WEBVIEW2_POLICY_PATH: WEBVIEW2_POLICY_PATH,
+    WEBVIEW2_VALUE_NAME: WEBVIEW2_VALUE_NAME,
+    RUN_KEY_PATH: RUN_KEY_PATH,
+    RUN_VALUE_NAME: RUN_VALUE_NAME,
+    LEGACY_TASK_NAME: LEGACY_TASK_NAME,
     CURATED_FONTS: CURATED_FONTS,
     getRuntimeDir: getRuntimeDir,
     getProfilePath: getProfilePath,
@@ -267,7 +372,9 @@ module.exports = {
     saveProfile: saveProfile,
     resolveDesktopExe: resolveDesktopExe,
     resolveWebDistDir: resolveWebDistDir,
+    inspectLegacyWebPatch: inspectLegacyWebPatch,
     readDaemonState: readDaemonState,
-    inspectWebUi: inspectWebUi,
+    readRelaunchStatus: readRelaunchStatus,
+    shortcutScanDirs: shortcutScanDirs,
     inspectSystem: inspectSystem
 };

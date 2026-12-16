@@ -4,7 +4,9 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { spawn } = require('child_process');
 const detect = require('./unsloth-detect');
+const guardianApi = require('./guardian');
 
 const DEFAULT_CDP_PORT = 19229;
 
@@ -31,7 +33,7 @@ function isTargetEligible(target) {
 }
 
 function buildInjectionScript(opts) {
-    const version = (opts && opts.version) || '1.0.0';
+    const version = (opts && opts.version) || '2.0.0';
     const hash = (opts && opts.hash) || 'local';
     const config = (opts && opts.config) || {};
     const payloadJs = (opts && opts.payloadJs) || '';
@@ -134,6 +136,68 @@ function writeAtomicJson(filePath, data) {
     fs.renameSync(tmp, filePath);
 }
 
+function checkUnslothRunningAsync() {
+    if (process.platform !== 'win32') return Promise.resolve(false);
+    return new Promise(function (resolve) {
+        let out = '';
+        let done = false;
+        const finish = function (val) {
+            if (!done) {
+                done = true;
+                clearTimeout(timer);
+                resolve(val);
+            }
+        };
+        let child;
+        try {
+            child = spawn('tasklist.exe', ['/FI', 'IMAGENAME eq unsloth-studio.exe', '/FO', 'CSV', '/NH'], {
+                windowsHide: true,
+                stdio: ['ignore', 'pipe', 'ignore']
+            });
+        } catch (e) {
+            finish(false);
+            return;
+        }
+        const timer = setTimeout(function () {
+            try { child.kill(); } catch (e) {}
+            finish(false);
+        }, 3000);
+        if (timer && typeof timer.unref === 'function') timer.unref();
+        if (child.stdout && typeof child.stdout.setEncoding === 'function') child.stdout.setEncoding('utf8');
+        if (child.stdout && typeof child.stdout.on === 'function') child.stdout.on('data', function (d) { out += d; });
+        child.on('error', function () { finish(false); });
+        child.on('close', function () { finish(/"unsloth-studio\.exe"/i.test(out)); });
+    });
+}
+
+async function probeCdpState(opts) {
+    const o = opts || {};
+    const port = Number(o.port || process.env.UNSLOTH_RTL_CDP_PORT || DEFAULT_CDP_PORT);
+    const timeoutMs = o.timeoutMs || 1200;
+    try {
+        const resp = await fetch('http://127.0.0.1:' + port + '/json/list', {
+            signal: AbortSignal.timeout(timeoutMs)
+        });
+        if (!resp.ok) {
+            return { port: port, status: 'error', reason: 'http-' + resp.status, targetCount: 0, targets: [] };
+        }
+        const raw = await resp.json().catch(function () { return null; });
+        if (!Array.isArray(raw)) {
+            return { port: port, status: 'error', reason: 'invalid-response', targetCount: 0, targets: [] };
+        }
+        const eligible = raw.filter(function (t) { return isTargetEligible(t) && t.webSocketDebuggerUrl; });
+        return { port: port, status: 'ready', reason: '', targetCount: eligible.length, targets: eligible };
+    } catch (e) {
+        return {
+            port: port,
+            status: 'unreachable',
+            reason: (e && e.code === 'ECONNREFUSED') ? 'port-unreachable' : 'waiting-for-unsloth',
+            targetCount: 0,
+            targets: []
+        };
+    }
+}
+
 function createDaemon(options) {
     const opts = options || {};
     const runtimeDir = opts.runtimeDir || detect.getRuntimeDir();
@@ -143,21 +207,43 @@ function createDaemon(options) {
     const statePath = path.join(runtimeDir, 'daemon-state.json');
     const pidPath = path.join(runtimeDir, 'daemon.pid');
 
+    const fastPollMs = opts.fastPollIntervalMs || 1000;
+    const activePollMs = opts.pollIntervalMs || 2500;
+    const idlePollMs = opts.idlePollIntervalMs || 4000;
+    const fastWindowMs = opts.fastPollWindowMs || 20000;
+    const startedAt = Date.now();
+
     const clients = new Map();
     let stopped = false;
     let polling = false;
     let lastError = '';
     let lastInjectedAt = null;
+    let lastAppRunning = false;
     let timer = null;
 
     function loadBundle() {
         const fallback = path.join(__dirname, '..', 'payload', 'unsloth-rtl.js');
         const target = fs.existsSync(pluginPath) ? pluginPath : fallback;
         const payloadJs = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : '';
-        const config = detect.readSavedProfile(profilePath) || { version: '1.0.0', defaults: {} };
+        const config = detect.readSavedProfile(profilePath) || { version: '2.0.0', defaults: {} };
         const hash = crypto.createHash('sha256').update(payloadJs).digest('hex').slice(0, 16);
-        return { payloadJs: payloadJs, config: config, hash: hash, version: config.version || '1.0.0' };
+        return { payloadJs: payloadJs, config: config, hash: hash, version: config.version || '2.0.0' };
     }
+
+    const guardian = opts.guardian || guardianApi.createRecoveryGuardian({
+        runtimeDir: runtimeDir,
+        getExePath: function () { return detect.resolveDesktopExe(); },
+        getSettings: function () { return detect.readSavedProfile(profilePath) || {}; },
+        heal: function () {
+            return require('./launcher-runtime').configureWebView2PolicyAsync(port);
+        },
+        schedule: function (schedOpts) {
+            return require('./launcher-runtime').scheduleRelaunchWithCdp(Object.assign({}, schedOpts, { cdpPort: port }));
+        },
+        getInFlight: function () {
+            return require('./launcher-runtime').relaunchInFlight(runtimeDir);
+        }
+    });
 
     async function evalOnClient(client, expression) {
         const res = await client.cdp.send('Runtime.evaluate', { expression: expression, returnByValue: true });
@@ -195,6 +281,7 @@ function createDaemon(options) {
                 readyTargets: Array.from(clients.values()).filter(function (c) { return c.ready; }).length,
                 lastInjectedAt: lastInjectedAt,
                 lastError: lastError,
+                guardian: guardian.status(),
                 updatedAt: new Date().toISOString()
             });
         } catch (e) {}
@@ -215,6 +302,8 @@ function createDaemon(options) {
             const targets = await resp.json();
             if (!Array.isArray(targets)) return;
             lastError = '';
+            lastAppRunning = true;
+            guardian.onDebugPortReady();
 
             const bundle = loadBundle();
             const cfgStr = JSON.stringify(bundle.config);
@@ -266,9 +355,18 @@ function createDaemon(options) {
                 }
             }
         } catch (e) {
-            lastError = e && e.code === 'ECONNREFUSED' ? 'waiting-for-unsloth' : (e && e.message ? e.message : 'unreachable');
             Array.from(clients.values()).forEach(function (c) { c.cdp.close(); });
             clients.clear();
+
+            const running = opts.checkAppRunning ? await opts.checkAppRunning() : await checkUnslothRunningAsync();
+            lastAppRunning = running;
+            if (!running) {
+                lastError = 'waiting-for-unsloth';
+                guardian.onAppClosed();
+            } else {
+                lastError = 'cdp-unreachable';
+                guardian.onDebugPortMissing({ reason: 'port-unreachable' });
+            }
         } finally {
             polling = false;
             writeStatus();
@@ -299,6 +397,15 @@ function createDaemon(options) {
         }
     }
 
+    function scheduleNext() {
+        if (stopped) return;
+        const inFastWindow = Date.now() - startedAt < fastWindowMs;
+        const delay = inFastWindow ? fastPollMs : (lastAppRunning ? activePollMs : idlePollMs);
+        timer = setTimeout(function () {
+            void poll().finally(scheduleNext);
+        }, delay);
+    }
+
     function start() {
         fs.mkdirSync(runtimeDir, { recursive: true });
         if (fs.existsSync(pidPath)) {
@@ -311,14 +418,15 @@ function createDaemon(options) {
             }
         }
         fs.writeFileSync(pidPath, String(process.pid), 'utf8');
-        void poll();
-        timer = setInterval(function () { void poll(); }, 2000);
+        guardian.start();
+        void poll().finally(scheduleNext);
         return {
             alreadyRunning: false,
             port: port,
             stop: function () {
                 stopped = true;
-                if (timer) clearInterval(timer);
+                guardian.stop();
+                if (timer) clearTimeout(timer);
                 Array.from(clients.values()).forEach(function (c) { c.cdp.close(); });
                 clients.clear();
                 try {
@@ -333,6 +441,7 @@ function createDaemon(options) {
     return {
         poll: poll,
         start: start,
+        guardian: guardian,
         disposeAllOpenTargets: disposeAllOpenTargets
     };
 }
@@ -340,6 +449,18 @@ function createDaemon(options) {
 if (require.main === module) {
     const args = process.argv.slice(2);
     const daemon = createDaemon();
+    const logDaemonError = function (tag, err) {
+        try {
+            const dir = detect.getRuntimeDir();
+            fs.mkdirSync(dir, { recursive: true });
+            const msg = err && err.stack ? err.stack : String(err);
+            fs.appendFileSync(path.join(dir, 'guardian.log'), new Date().toISOString() + ' [' + tag + '] ' + msg + '\n', 'utf8');
+        } catch (e) {}
+    };
+
+    process.on('uncaughtException', function (err) { logDaemonError('uncaughtException', err); });
+    process.on('unhandledRejection', function (err) { logDaemonError('unhandledRejection', err); });
+
     if (args.includes('--dispose')) {
         daemon.disposeAllOpenTargets().then(function (r) {
             console.log(JSON.stringify(r));
@@ -367,5 +488,6 @@ module.exports = {
     buildInjectionScript: buildInjectionScript,
     buildDisposeScript: buildDisposeScript,
     connectCdp: connectCdp,
+    probeCdpState: probeCdpState,
     createDaemon: createDaemon
 };

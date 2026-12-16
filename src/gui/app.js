@@ -32,8 +32,7 @@
       subtitle: 'راست‌چین هوشمند و تایپوگرافی فارسی برای Unsloth Studio',
       runningBadge: 'در حال اجرا',
       desktopPathLabel: 'مسیر اجرای Unsloth Desktop (اختیاری):',
-      distPathLabel: 'مسیر frontend\\dist نسخه وب (اختیاری):',
-      applyPath: 'بررسی مسیرها',
+      applyPath: 'بررسی مسیر',
       tabMain: 'سریع و فونت',
       tabAdv: 'تایپوگرافی و چت',
       secPresets: 'پروفایل‌های آماده',
@@ -43,10 +42,12 @@
       fontShort: 'فونت سفارشی فارسی',
       localizeUi: 'فارسی‌سازی رابط کاربری Unsloth',
       localizeUiSub: 'ترجمه دکمه‌ها و منوها (قابل بازگشت در لحظه)',
-      patchWeb: 'نسخه وب (8888)',
-      patchWebSub: 'تزریق در مرورگر علاوه بر پنجره دسکتاپ',
-      autoGuard: 'نگهبان آپدیت',
-      autoGuardSub: 'حفظ اتصال CDP پس از آپدیت Unsloth',
+      autoStart: 'شروع خودکار سرویس با ویندوز',
+      autoStartSub: 'اجرای بی‌صدای سرویس CDP بدون نیاز به دستکاری فایل‌های Unsloth',
+      recoveryMode: 'بازیابی پس از آپدیت',
+      recAuto: 'خودکار',
+      recPrompt: 'بپرس',
+      recOff: 'خاموش',
       installFontBtn: 'نصب برای ویندوز',
       fontName: 'نام فونت اصلی',
       monoFont: 'فونت بلوک کد (اختیاری)',
@@ -85,6 +86,7 @@
       btnInstall: 'نصب و فعال‌سازی فارسی‌ساز',
       btnSync: 'ذخیره و اعمال زنده',
       btnLaunch: 'اجرای Unsloth',
+      btnRelaunch: 'راه‌اندازی مجدد برای فعال‌سازی',
       btnDryRun: 'تست بدون تغییر',
       btnCloseApp: 'بستن Unsloth',
       btnRestore: 'حذف و بازگردانی',
@@ -97,10 +99,10 @@
       desktopFound: 'Unsloth v',
       desktopMissing: 'Unsloth یافت نشد',
       daemonOn: 'CDP زنده فعال',
-      daemonOff: 'CDP غیرفعال',
-      webPatched: 'وب پچ شده',
-      webUnpatched: 'وب آماده',
-      guardOn: 'نگهبان فعال',
+      daemonOff: 'CDP در انتظار',
+      policyOn: 'WebView2 متصل',
+      policyOff: 'WebView2 غیرفعال',
+      guardOn: 'شروع خودکار',
       fontNotInstalled: 'فونت {font} روی ویندوز نصب نیست؛ می‌توانید یک‌کلیکی نصب کنید.',
       installingFont: 'در حال دانلود و نصب {font}...',
       fontInstalledOk: 'فونت {font} با موفقیت روی ویندوز نصب شد.',
@@ -115,6 +117,7 @@
         'dry-run': 'تست بدون تغییر',
         restore: 'حذف و بازگردانی',
         'launch-unsloth': 'اجرای Unsloth',
+        'relaunch-unsloth': 'راه‌اندازی مجدد Unsloth',
         'close-unsloth': 'بستن Unsloth',
         'install-font': 'نصب فونت'
       },
@@ -137,8 +140,7 @@
       subtitle: 'Smart Persian RTL & typography manager for Unsloth Studio',
       runningBadge: 'Running',
       desktopPathLabel: 'Custom Unsloth Desktop exe (optional):',
-      distPathLabel: 'Custom Web UI dist path (optional):',
-      applyPath: 'Inspect paths',
+      applyPath: 'Inspect path',
       tabMain: 'Quick & Font',
       tabAdv: 'Typography & Chat',
       secPresets: 'Presets',
@@ -148,10 +150,12 @@
       fontShort: 'Custom Persian font',
       localizeUi: 'Localize Unsloth UI chrome',
       localizeUiSub: 'Reversible translation of buttons and menus',
-      patchWeb: 'Web UI (8888)',
-      patchWebSub: 'Inject into browser alongside Desktop CDP',
-      autoGuard: 'Auto-Guard',
-      autoGuardSub: 'Keep CDP hook active after Unsloth updates',
+      autoStart: 'Auto-start service with Windows',
+      autoStartSub: 'Run silent CDP daemon without touching Unsloth files',
+      recoveryMode: 'Post-update recovery',
+      recAuto: 'Auto',
+      recPrompt: 'Prompt',
+      recOff: 'Off',
       installFontBtn: 'Install to Windows',
       fontName: 'Main font family',
       monoFont: 'Code font (optional)',
@@ -190,6 +194,7 @@
       btnInstall: 'Install & Activate',
       btnSync: 'Save & Sync Live',
       btnLaunch: 'Launch Unsloth',
+      btnRelaunch: 'Relaunch to Activate',
       btnDryRun: 'Dry Run',
       btnCloseApp: 'Close Unsloth',
       btnRestore: 'Restore Original',
@@ -203,9 +208,9 @@
       desktopMissing: 'Unsloth not found',
       daemonOn: 'CDP Active',
       daemonOff: 'CDP Idle',
-      webPatched: 'Web Patched',
-      webUnpatched: 'Web Ready',
-      guardOn: 'Auto-Guard',
+      policyOn: 'WebView2 Hooked',
+      policyOff: 'WebView2 Idle',
+      guardOn: 'Auto-Start',
       fontNotInstalled: 'Font {font} is not installed on Windows; click to install.',
       installingFont: 'Downloading and installing {font}...',
       fontInstalledOk: 'Installed {font} to Windows fonts.',
@@ -220,6 +225,7 @@
         'dry-run': 'Dry Run',
         restore: 'Restore Original',
         'launch-unsloth': 'Launch Unsloth',
+        'relaunch-unsloth': 'Relaunch Unsloth',
         'close-unsloth': 'Close Unsloth',
         'install-font': 'Install Font'
       },
@@ -243,6 +249,7 @@
   var state = null;
   var guiLang = 'fa';
   var activePreset = 'standard';
+  var recoveryMode = 'auto';
   var settings = Object.assign({}, PRESETS.standard, {
     fontName: 'Vazirmatn',
     monoFont: '',
@@ -562,6 +569,7 @@
     setSegValue('seg-input-dir', settings.inputDir || 'auto');
     setSegValue('seg-accent', settings.accentMode || 'unsloth');
     setSegValue('seg-panel-lang', settings.panelLang || 'fa');
+    setSegValue('seg-recovery', recoveryMode || 'auto');
     renderFontChips();
     renderFontInstallHint();
   }
@@ -700,16 +708,19 @@
 
     var dmPill = $('daemon-pill');
     var alive = state.runtime && state.runtime.daemon && state.runtime.daemon.alive;
-    dmPill.className = 'pill ' + (alive ? 'pill-ok' : 'pill-muted');
-    dmPill.textContent = alive ? t.daemonOn : t.daemonOff;
+    var cdpReady = state.cdp && state.cdp.status === 'ready';
+    dmPill.className = 'pill ' + ((alive && cdpReady) ? 'pill-ok' : (alive ? 'pill-warn' : 'pill-muted'));
+    dmPill.textContent = (alive && cdpReady) ? t.daemonOn : t.daemonOff;
 
-    var wPill = $('webui-pill');
-    var wPatched = state.webUi && state.webUi.patched;
-    wPill.className = 'pill ' + (wPatched ? 'pill-ok' : 'pill-muted');
-    wPill.textContent = wPatched ? t.webPatched : t.webUnpatched;
+    var pPill = $('policy-pill');
+    var pConfigured = state.runtime && state.runtime.webview2Policy && state.runtime.webview2Policy.configured;
+    if (pPill) {
+      pPill.className = 'pill ' + (pConfigured ? 'pill-ok' : 'pill-muted');
+      pPill.textContent = pConfigured ? t.policyOn : t.policyOff;
+    }
 
     var gPill = $('guard-pill');
-    if (state.runtime && state.runtime.guardTask && state.runtime.guardTask.registered) {
+    if (state.runtime && state.runtime.autoStart && state.runtime.autoStart.registered) {
       gPill.removeAttribute('hidden');
       gPill.className = 'pill pill-ok';
       gPill.textContent = t.guardOn;
@@ -719,18 +730,26 @@
 
     var rPill = $('running-pill');
     var closeBtn = $('btn-close-app');
-    if (state.desktop && state.desktop.isRunning) {
+    var relaunchBtn = $('btn-relaunch');
+    var isRunning = state.desktop && state.desktop.isRunning;
+    if (isRunning) {
       rPill.removeAttribute('hidden');
       closeBtn.removeAttribute('hidden');
+      if (relaunchBtn) {
+        if (!cdpReady) relaunchBtn.removeAttribute('hidden');
+        else relaunchBtn.setAttribute('hidden', '');
+      }
     } else {
       rPill.setAttribute('hidden', '');
       closeBtn.setAttribute('hidden', '');
+      if (relaunchBtn) relaunchBtn.setAttribute('hidden', '');
     }
 
-    var installed = state.runtime && (state.runtime.pluginInstalled || state.runtime.shortcutsManaged || wPatched);
+    var installed = state.runtime && (state.runtime.pluginInstalled || pConfigured);
     $('btn-install').textContent = installed ? t.btnSync : t.btnInstall;
     $('btn-install').dataset.mode = installed ? 'sync' : 'install';
     $('btn-launch').textContent = t.btnLaunch;
+    if (relaunchBtn) relaunchBtn.textContent = t.btnRelaunch;
     $('btn-dryrun').textContent = t.btnDryRun;
     $('btn-close-app').textContent = t.btnCloseApp;
     $('btn-restore').textContent = t.btnRestore;
@@ -751,7 +770,7 @@
 
   function setBusy(nextBusy, activeBtnId) {
     busy = nextBusy;
-    ['btn-install', 'btn-launch', 'btn-dryrun', 'btn-close-app', 'btn-restore', 'btn-install-font'].forEach(function (id) {
+    ['btn-install', 'btn-launch', 'btn-relaunch', 'btn-dryrun', 'btn-close-app', 'btn-restore', 'btn-install-font'].forEach(function (id) {
       var b = $(id);
       if (b) b.disabled = nextBusy;
     });
@@ -768,9 +787,7 @@
   async function refreshState() {
     var q = new URLSearchParams();
     var dp = $('input-desktop-path').value.trim();
-    var wd = $('input-dist-path').value.trim();
     if (dp) q.set('desktopPath', dp);
-    if (wd) q.set('distDir', wd);
     var res = await fetch('/api/state?' + q.toString());
     state = await res.json();
     if (state.savedProfile && state.savedProfile.defaults && !$('btn-install').dataset.dirty) {
@@ -778,8 +795,8 @@
       if (state.savedProfile.preset && PRESETS[state.savedProfile.preset]) {
         activePreset = state.savedProfile.preset;
       }
-      if (typeof state.savedProfile.patchWeb === 'boolean') $('sw-patch-web').checked = state.savedProfile.patchWeb;
-      if (typeof state.savedProfile.autoGuard === 'boolean') $('sw-auto-guard').checked = state.savedProfile.autoGuard;
+      if (typeof state.savedProfile.autoStart === 'boolean') $('sw-auto-start').checked = state.savedProfile.autoStart;
+      if (state.savedProfile.recovery) recoveryMode = state.savedProfile.recovery;
     }
     syncControlsFromSettings();
     renderPresets();
@@ -840,10 +857,9 @@
       var res = await postJson('/api/action', {
         action: action,
         preset: activePreset,
-        patchWeb: $('sw-patch-web').checked,
-        autoGuard: $('sw-auto-guard').checked,
+        autoStart: $('sw-auto-start').checked,
+        recovery: recoveryMode,
         desktopPath: $('input-desktop-path').value.trim(),
-        distDir: $('input-dist-path').value.trim(),
         settings: settings
       });
       if (Array.isArray(res.logs) && res.logs.length > 0) {
@@ -1035,6 +1051,14 @@
     bindSeg('seg-accent', 'accentMode');
     bindSeg('seg-panel-lang', 'panelLang');
 
+    $('seg-recovery').querySelectorAll('.seg-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        $('btn-install').dataset.dirty = '1';
+        recoveryMode = btn.getAttribute('data-val');
+        setSegValue('seg-recovery', recoveryMode);
+      });
+    });
+
     $('btn-install-font').addEventListener('click', async function () {
       if (busy) return;
       var fam = (settings.fontName || '').trim();
@@ -1085,6 +1109,7 @@
       executeAction(mode, 'btn-install');
     });
     $('btn-launch').addEventListener('click', function () { executeAction('launch-unsloth', 'btn-launch'); });
+    $('btn-relaunch').addEventListener('click', function () { executeAction('relaunch-unsloth', 'btn-relaunch'); });
     $('btn-dryrun').addEventListener('click', function () { executeAction('dry-run', 'btn-dryrun'); });
     $('btn-close-app').addEventListener('click', function () { executeAction('close-unsloth', 'btn-close-app'); });
     $('btn-restore').addEventListener('click', function () { executeAction('restore', 'btn-restore'); });

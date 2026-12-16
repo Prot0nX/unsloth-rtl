@@ -1,4 +1,4 @@
-/* UNSLOTH_RTL_BUNDLE v1.0.0 */
+/* UNSLOTH_RTL_BUNDLE v2.0.0 */
 (function () {
 'use strict';
 var __modules = {};

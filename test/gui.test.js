@@ -7,7 +7,7 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const gui = require(path.join(ROOT, 'tools', 'gui-installer.js'));
 
-test('gui-installer: serves UI, enforces CSRF token on POST, runs dry-run, and shuts down', async function () {
+test('gui-installer: serves updated UI, enforces CSRF token on POST, runs dry-run, and reports policy/autoStart state', async function () {
     const srv = gui.createGuiServer({ autoShutdown: false });
     const info = await srv.start(0);
     try {
@@ -15,6 +15,10 @@ test('gui-installer: serves UI, enforces CSRF token on POST, runs dry-run, and s
         assert.equal(htmlRes.status, 200);
         const html = await htmlRes.text();
         assert.match(html, /Unsloth RTL/);
+        assert.match(html, /id="policy-pill"/);
+        assert.match(html, /id="sw-auto-start"/);
+        assert.match(html, /id="seg-recovery"/);
+        assert.match(html, /id="btn-relaunch"/);
         assert.match(html, /id="action-status-bar"/);
         assert.match(html, /id="log-tab-badge"/);
         assert.match(html, /id="btn-copy-log"/);
@@ -31,6 +35,9 @@ test('gui-installer: serves UI, enforces CSRF token on POST, runs dry-run, and s
         assert.equal(stateRes.status, 200);
         const stateJson = await stateRes.json();
         assert.ok(stateJson.freeCatalog && stateJson.freeCatalog.Vazirmatn);
+        assert.ok(stateJson.runtime && stateJson.runtime.webview2Policy);
+        assert.ok(stateJson.runtime && stateJson.runtime.autoStart);
+        assert.ok(stateJson.cdp && typeof stateJson.cdp.status === 'string');
 
         const noTok = await fetch(info.url + 'api/action', {
             method: 'POST',
@@ -45,14 +52,19 @@ test('gui-installer: serves UI, enforces CSRF token on POST, runs dry-run, and s
                 'Content-Type': 'application/json',
                 'X-Urtl-Token': info.token
             },
-            body: JSON.stringify({ action: 'dry-run', settings: { fontName: 'Vazirmatn' } })
+            body: JSON.stringify({
+                action: 'dry-run',
+                recovery: 'auto',
+                autoStart: true,
+                settings: { fontName: 'Vazirmatn' }
+            })
         });
         assert.equal(dryRes.status, 200);
         const dryJson = await dryRes.json();
         assert.equal(dryJson.ok, true);
-        assert.ok(Array.isArray(dryJson.logs) && dryJson.logs.length >= 2);
+        assert.ok(Array.isArray(dryJson.logs) && dryJson.logs.length >= 4);
         assert.ok(dryJson.summary && dryJson.summary.level === 'ok');
-        assert.ok(dryJson.summary.okCount >= 2 && dryJson.summary.errCount === 0);
+        assert.ok(dryJson.summary.okCount >= 4 && dryJson.summary.errCount === 0);
         assert.equal(typeof dryJson.summary.durationMs, 'number');
 
         const badRes = await fetch(info.url + 'api/action', {

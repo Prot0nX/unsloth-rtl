@@ -7,43 +7,83 @@ const path = require('node:path');
 const os = require('os');
 
 const ROOT = path.join(__dirname, '..');
-const webPatcher = require(path.join(ROOT, 'tools', 'web-patcher.js'));
 const cdpDaemon = require(path.join(ROOT, 'tools', 'cdp-daemon.js'));
 const runtime = require(path.join(ROOT, 'tools', 'launcher-runtime.js'));
 const detect = require(path.join(ROOT, 'tools', 'unsloth-detect.js'));
-const { buildPayload } = require(path.join(ROOT, 'tools', 'build-payload.js'));
 
-test('web-patcher: patches idempotently, syncs config, and restores backup cleanly', function () {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'urtl-web-test-'));
+test('launcher-runtime: buildWebView2PolicyScript configures and removes HKCU policy for unsloth-studio.exe', function () {
+    const setPs = runtime.buildWebView2PolicyScript('set', 19229);
+    assert.match(setPs, /HKCU:\\Software\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments/);
+    assert.match(setPs, /unsloth-studio\.exe/);
+    assert.match(setPs, /--remote-debugging-port=19229 --remote-allow-origins=\*/);
+
+    const rmPs = runtime.buildWebView2PolicyScript('remove');
+    assert.match(rmPs, /Remove-ItemProperty/);
+    assert.match(rmPs, /unsloth-studio\.exe/);
+});
+
+test('launcher-runtime: buildDaemonVbs launches cdp-daemon hidden via node.exe', function () {
+    const vbs = runtime.buildDaemonVbs({
+        nodeExe: 'C:\\Program Files\\nodejs\\node.exe',
+        daemonScript: 'C:\\rt\\cdp-daemon.js'
+    });
+    assert.match(vbs, /WScript\.Shell/);
+    assert.match(vbs, /cdp-daemon\.js/);
+    assert.match(vbs, /, 0, False/);
+});
+
+test('launcher-runtime: cleanupLegacyWebPatch strips patched HTML safely and never overwrites newer unpatched index.html', function () {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'urtl-legacy-clean-'));
     try {
-        const dist = path.join(tmp, 'dist');
-        fs.mkdirSync(dist, { recursive: true });
-        const origHtml = '<!doctype html><html><head><title>Unsloth</title></head><body><div id="root"></div></body></html>';
-        fs.writeFileSync(path.join(dist, 'index.html'), origHtml, 'utf8');
-        const built = buildPayload();
+        const dist1 = path.join(tmp, 'patched');
+        fs.mkdirSync(dist1, { recursive: true });
+        const patchedHtml = [
+            '<!doctype html><html><head><title>Unsloth</title>',
+            '    <!-- UNSLOTH_RTL_START -->',
+            '    <script src="/unsloth-rtl-config.js"></script>',
+            '    <script src="/unsloth-rtl.js"></script>',
+            '    <!-- UNSLOTH_RTL_END -->',
+            '  </head><body></body></html>'
+        ].join('\n');
+        fs.writeFileSync(path.join(dist1, 'index.html'), patchedHtml, 'utf8');
+        fs.writeFileSync(path.join(dist1, 'index.html.fa-orig'), 'STALE-OLD-HTML', 'utf8');
+        fs.writeFileSync(path.join(dist1, 'unsloth-rtl.js'), 'x', 'utf8');
+        fs.writeFileSync(path.join(dist1, 'unsloth-rtl-config.js'), 'x', 'utf8');
 
-        webPatcher.patchWebUi(dist, built.outFile, { version: '1.0.0', defaults: { fontName: 'Vazirmatn' } });
-        const firstPatched = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
-        assert.match(firstPatched, /UNSLOTH_RTL_START/);
-        assert.match(firstPatched, /\/unsloth-rtl\.js/);
-        assert.ok(fs.existsSync(path.join(dist, 'index.html.fa-orig')));
-        assert.ok(fs.existsSync(path.join(dist, 'unsloth-rtl.js')));
-        assert.ok(fs.existsSync(path.join(dist, 'unsloth-rtl-config.js')));
+        const res1 = runtime.cleanupLegacyWebPatch(dist1);
+        assert.equal(res1.cleaned, true);
+        assert.equal(res1.strippedIndex, true);
+        const after1 = fs.readFileSync(path.join(dist1, 'index.html'), 'utf8');
+        assert.equal(after1.includes('UNSLOTH_RTL_START'), false);
+        assert.equal(after1.includes('STALE-OLD-HTML'), false);
+        assert.equal(fs.existsSync(path.join(dist1, 'index.html.fa-orig')), false);
+        assert.equal(fs.existsSync(path.join(dist1, 'unsloth-rtl.js')), false);
+        assert.equal(fs.existsSync(path.join(dist1, 'unsloth-rtl-config.js')), false);
 
-        webPatcher.patchWebUi(dist, built.outFile, { version: '1.0.0', defaults: { fontName: 'Sahel' } });
-        const secondPatched = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
-        assert.equal(secondPatched.match(/UNSLOTH_RTL_START/g).length, 1);
-        const cfgJs = fs.readFileSync(path.join(dist, 'unsloth-rtl-config.js'), 'utf8');
-        assert.match(cfgJs, /Sahel/);
+        // Newer updated Unsloth index.html with leftover .fa-orig backup: must keep new index.html intact
+        const dist2 = path.join(tmp, 'updated');
+        fs.mkdirSync(dist2, { recursive: true });
+        const newerHtml = '<!doctype html><html><head><title>Unsloth v2</title></head><body>new</body></html>';
+        fs.writeFileSync(path.join(dist2, 'index.html'), newerHtml, 'utf8');
+        fs.writeFileSync(path.join(dist2, 'index.html.fa-orig'), 'STALE-BACKUP', 'utf8');
 
-        webPatcher.restoreWebUi(dist);
-        assert.equal(fs.readFileSync(path.join(dist, 'index.html'), 'utf8'), origHtml);
-        assert.equal(fs.existsSync(path.join(dist, 'index.html.fa-orig')), false);
-        assert.equal(fs.existsSync(path.join(dist, 'unsloth-rtl.js')), false);
-        assert.equal(fs.existsSync(path.join(dist, 'unsloth-rtl-config.js')), false);
+        const res2 = runtime.cleanupLegacyWebPatch(dist2);
+        assert.equal(res2.cleaned, true);
+        assert.equal(res2.strippedIndex, false);
+        assert.equal(fs.readFileSync(path.join(dist2, 'index.html'), 'utf8'), newerHtml);
+        assert.equal(fs.existsSync(path.join(dist2, 'index.html.fa-orig')), false);
     } finally {
         fs.rmSync(tmp, { recursive: true, force: true });
     }
+});
+
+test('launcher-runtime: buildRestoreLegacyShortcutsScript targets launch-unsloth-rtl.vbs only', function () {
+    const ps = runtime.buildRestoreLegacyShortcutsScript({
+        exePath: 'C:\\Unsloth\\unsloth-studio.exe',
+        dirs: ['C:\\Users\\Test\\Desktop']
+    });
+    assert.match(ps, /launch-unsloth-rtl\\\.vbs/);
+    assert.match(ps, /unsloth-studio\.exe/);
 });
 
 test('cdp-daemon: target eligibility filters tauri.localhost and loopback pages only', function () {
@@ -58,7 +98,7 @@ test('cdp-daemon: target eligibility filters tauri.localhost and loopback pages 
 
 test('cdp-daemon: buildInjectionScript and buildDisposeScript wrap payload safely', function () {
     const script = cdpDaemon.buildInjectionScript({
-        version: '1.0.0',
+        version: '2.0.0',
         hash: 'abc123',
         config: { defaults: { rtl: true } },
         payloadJs: 'globalThis.__unslothRtl = { hash: "abc123" };'
@@ -66,33 +106,6 @@ test('cdp-daemon: buildInjectionScript and buildDisposeScript wrap payload safel
     assert.match(script, /var nextHash="abc123"/);
     assert.match(script, /__unslothRtlNextHash=nextHash/);
     assert.match(cdpDaemon.buildDisposeScript(), /__unslothRtl\.dispose/);
-});
-
-test('launcher-runtime: buildLauncherVbs sets WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS', function () {
-    const vbs = runtime.buildLauncherVbs({
-        exePath: 'C:\\Unsloth\\unsloth-studio.exe',
-        daemonScript: 'C:\\rt\\cdp-daemon.js',
-        pidPath: 'C:\\rt\\daemon.pid',
-        cdpPort: 19229
-    });
-    assert.match(vbs, /WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS/);
-    assert.match(vbs, /--remote-debugging-port=19229 --remote-allow-origins=\*/);
-    assert.match(vbs, /unsloth-studio\.exe/);
-});
-
-test('launcher-runtime: buildGuardPsScript produces PowerShell guard and exports register/unregister', function () {
-    assert.equal(typeof runtime.registerAutoGuard, 'function');
-    assert.equal(typeof runtime.unregisterAutoGuard, 'function');
-    const ps = runtime.buildGuardPsScript({
-        runtimeDir: 'C:\\rt',
-        vbsPath: 'C:\\rt\\launch-unsloth-rtl.vbs',
-        exePath: 'C:\\Unsloth\\unsloth-studio.exe',
-        payloadPath: 'C:\\rt\\plugin\\unsloth-rtl.js',
-        distDir: 'C:\\Unsloth\\dist',
-        profilePath: 'C:\\cfg\\config.json'
-    });
-    assert.match(ps, /launch-unsloth-rtl\.vbs/);
-    assert.match(ps, /cdp-daemon\.js/);
 });
 
 test('unsloth-detect: resolveDesktopExe finds installed Unsloth Desktop or returns empty on missing custom', function () {

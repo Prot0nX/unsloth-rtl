@@ -12,7 +12,8 @@ const ROOT = path.join(__dirname, '..');
 const GUI_DIR = path.join(ROOT, 'src', 'gui');
 const cfgApi = require(path.join(ROOT, 'src', 'payload', 'config.js'));
 const detect = require(path.join(ROOT, 'tools', 'unsloth-detect.js'));
-const webPatcher = require(path.join(ROOT, 'tools', 'web-patcher.js'));
+const cdpDaemon = require(path.join(ROOT, 'tools', 'cdp-daemon.js'));
+const guardianApi = require(path.join(ROOT, 'tools', 'guardian.js'));
 const runtime = require(path.join(ROOT, 'tools', 'launcher-runtime.js'));
 const buildTool = require(path.join(ROOT, 'tools', 'build-payload.js'));
 
@@ -169,19 +170,27 @@ async function installFreeFont(family) {
     }
 }
 
-function collectState(customDesktopPath, customDistDir) {
+async function collectState(customDesktopPath, skipCdpProbe) {
     const sys = detect.inspectSystem({
-        customDesktopPath: customDesktopPath,
-        customDistDir: customDistDir
+        customDesktopPath: customDesktopPath
     });
     if (sys.fontFiles) cachedFontFiles = sys.fontFiles;
     const saved = sys.savedProfile || {};
     const defaults = cfgApi.buildDefaults(saved);
+    const cdp = skipCdpProbe
+        ? { port: cdpDaemon.DEFAULT_CDP_PORT, status: 'skipped', reason: 'skipped', targetCount: 0 }
+        : await cdpDaemon.probeCdpState({ timeoutMs: 1000 });
     return {
         version: getPkgVersion(),
         desktop: sys.desktop,
-        webUi: sys.webUi,
+        legacyWeb: sys.legacyWeb,
         runtime: sys.runtime,
+        cdp: {
+            port: cdp.port,
+            status: cdp.status,
+            reason: cdp.reason,
+            targetCount: cdp.targetCount
+        },
         fonts: sys.fonts,
         freeCatalog: FREE_FONT_CATALOG,
         defaults: defaults,
@@ -194,11 +203,14 @@ function buildConfigFromBody(body, state) {
     const rawSettings = (body && body.settings && typeof body.settings === 'object') ? body.settings : {};
     const cleaned = cfgApi.cleanSettings(rawSettings, cfgApi.BASE_DEFAULTS);
     const fontList = (state && Array.isArray(state.fonts)) ? state.fonts.map(function (f) { return f.family; }) : [];
+    const rawRecovery = body && typeof body.recovery === 'string' ? body.recovery : 'auto';
+    const recovery = guardianApi.RECOVERY_MODES.includes(rawRecovery) ? rawRecovery : 'auto';
+    const autoStart = body && body.autoStart !== false && body.autoGuard !== false;
     return {
         version: getPkgVersion(),
         preset: (body && typeof body.preset === 'string') ? body.preset : 'custom',
-        patchWeb: body && body.patchWeb !== false,
-        autoGuard: body && body.autoGuard !== false,
+        autoStart: autoStart,
+        recovery: recovery,
         installedFonts: fontList,
         defaults: cleaned
     };
@@ -229,9 +241,8 @@ function summarizeLogs(ok, logs, startedAt) {
 async function runAction(body) {
     const action = body && body.action;
     const customDesktopPath = body && typeof body.desktopPath === 'string' ? body.desktopPath : '';
-    const customDistDir = body && typeof body.distDir === 'string' ? body.distDir : '';
     const startedAt = Date.now();
-    const state = collectState(customDesktopPath, customDistDir);
+    const state = await collectState(customDesktopPath, true);
 
     if (action === 'install') {
         try {
@@ -239,22 +250,20 @@ async function runAction(body) {
             const cfg = buildConfigFromBody(body, state);
             const res = runtime.installAll({
                 customDesktopPath: customDesktopPath,
-                customDistDir: customDistDir,
-                patchWeb: body.patchWeb !== false,
-                autoGuard: body.autoGuard !== false,
+                autoStart: cfg.autoStart,
                 config: cfg
             });
             const logs = ['[ok] Built runtime payload (' + built.bytes + ' bytes)'].concat(res.logs || []);
             return {
                 status: 200,
-                payload: { ok: true, action: action, logs: logs, summary: summarizeLogs(true, logs, startedAt), state: collectState(customDesktopPath, customDistDir) }
+                payload: { ok: true, action: action, logs: logs, summary: summarizeLogs(true, logs, startedAt), state: await collectState(customDesktopPath) }
             };
         } catch (e) {
             const msg = e && e.message ? e.message : String(e);
             const logs = ['[err] Install failed: ' + msg];
             return {
                 status: 500,
-                payload: { ok: false, action: action, error: msg, logs: logs, summary: summarizeLogs(false, logs, startedAt), state: collectState(customDesktopPath, customDistDir) }
+                payload: { ok: false, action: action, error: msg, logs: logs, summary: summarizeLogs(false, logs, startedAt), state: await collectState(customDesktopPath) }
             };
         }
     }
@@ -265,21 +274,20 @@ async function runAction(body) {
             const cfg = buildConfigFromBody(body, state);
             const res = runtime.syncConfigOnly({
                 customDesktopPath: customDesktopPath,
-                customDistDir: customDistDir,
-                patchWeb: body.patchWeb !== false,
+                autoStart: cfg.autoStart,
                 config: cfg
             });
             const logs = ['[ok] Built runtime payload (' + built.bytes + ' bytes)'].concat(res.logs || []);
             return {
                 status: 200,
-                payload: { ok: true, action: action, logs: logs, summary: summarizeLogs(true, logs, startedAt), state: collectState(customDesktopPath, customDistDir) }
+                payload: { ok: true, action: action, logs: logs, summary: summarizeLogs(true, logs, startedAt), state: await collectState(customDesktopPath) }
             };
         } catch (e) {
             const msg = e && e.message ? e.message : String(e);
             const logs = ['[err] Sync failed: ' + msg];
             return {
                 status: 500,
-                payload: { ok: false, action: action, error: msg, logs: logs, summary: summarizeLogs(false, logs, startedAt), state: collectState(customDesktopPath, customDistDir) }
+                payload: { ok: false, action: action, error: msg, logs: logs, summary: summarizeLogs(false, logs, startedAt), state: await collectState(customDesktopPath) }
             };
         }
     }
@@ -290,21 +298,23 @@ async function runAction(body) {
             const cfg = buildConfigFromBody(body, state);
             const built = buildTool.buildPayload();
             const logs = ['[ok] Verified payload build (' + built.bytes + ' bytes, pure ASCII)'];
-            const fakeDist = path.join(tmpDir, 'dist');
-            fs.mkdirSync(fakeDist, { recursive: true });
-            const sampleHtml = state.webUi && state.webUi.found
-                ? fs.readFileSync(state.webUi.indexPath, 'utf8')
-                : '<!doctype html><html><head><title>Unsloth</title></head><body></body></html>';
-            fs.writeFileSync(path.join(fakeDist, 'index.html'), sampleHtml, 'utf8');
-            webPatcher.patchWebUi(fakeDist, built.outFile, cfg);
-            logs.push('[ok] Dry-run Web UI patch verified in ' + fakeDist);
-            const vbs = runtime.buildLauncherVbs({
-                exePath: (state.desktop && state.desktop.exePath) || 'C:\\Unsloth\\unsloth-studio.exe',
-                daemonScript: path.join(tmpDir, 'cdp-daemon.js'),
-                pidPath: path.join(tmpDir, 'daemon.pid')
+            const psSet = runtime.buildWebView2PolicyScript('set', cdpDaemon.DEFAULT_CDP_PORT);
+            if (psSet.indexOf('unsloth-studio.exe') === -1) throw new Error('Invalid WebView2 policy script');
+            logs.push('[ok] Verified WebView2 per-app HKCU policy script (' + psSet.length + ' chars)');
+            const vbs = runtime.buildDaemonVbs({
+                daemonScript: path.join(tmpDir, 'cdp-daemon.js')
             });
-            logs.push('[ok] Dry-run VBS launcher validated (' + vbs.length + ' chars)');
-            return { status: 200, payload: { ok: true, action: action, logs: logs, summary: summarizeLogs(true, logs, startedAt), state: state } };
+            logs.push('[ok] Verified hidden daemon VBS runner (' + vbs.length + ' chars)');
+            const rec = guardianApi.decideRecovery({
+                platform: 'win32',
+                mode: cfg.recovery,
+                rtlEnabled: true,
+                fingerprint: 'new|1:2',
+                lastGoodFingerprint: 'old|1:1',
+                appAgeMs: 15000
+            });
+            logs.push('[ok] Verified Guardian recovery policy (mode=' + cfg.recovery + ', sample=' + rec.action + ')');
+            return { status: 200, payload: { ok: true, action: action, logs: logs, summary: summarizeLogs(true, logs, startedAt), state: await collectState(customDesktopPath) } };
         } catch (e) {
             const msg = e && e.message ? e.message : String(e);
             const logs = ['[err] Dry-run failed: ' + msg];
@@ -317,20 +327,19 @@ async function runAction(body) {
     if (action === 'restore') {
         try {
             const res = await runtime.restoreAll({
-                customDesktopPath: customDesktopPath,
-                customDistDir: customDistDir
+                customDesktopPath: customDesktopPath
             });
             const logs = res.logs || [];
             return {
                 status: 200,
-                payload: { ok: true, action: action, logs: logs, summary: summarizeLogs(true, logs, startedAt), state: collectState(customDesktopPath, customDistDir) }
+                payload: { ok: true, action: action, logs: logs, summary: summarizeLogs(true, logs, startedAt), state: await collectState(customDesktopPath) }
             };
         } catch (e) {
             const msg = e && e.message ? e.message : String(e);
             const logs = ['[err] Restore failed: ' + msg];
             return {
                 status: 500,
-                payload: { ok: false, action: action, error: msg, logs: logs, summary: summarizeLogs(false, logs, startedAt), state: collectState(customDesktopPath, customDistDir) }
+                payload: { ok: false, action: action, error: msg, logs: logs, summary: summarizeLogs(false, logs, startedAt), state: await collectState(customDesktopPath) }
             };
         }
     }
@@ -338,12 +347,11 @@ async function runAction(body) {
     if (action === 'launch-unsloth') {
         const exe = state.desktop && state.desktop.exePath;
         const rtDir = detect.getRuntimeDir();
-        const vbs = path.join(rtDir, 'launch-unsloth-rtl.vbs');
         const daemonJs = path.join(rtDir, 'runtime', 'cdp-daemon.js');
         try {
-            const res = runtime.launchUnslothWithRtl(exe, vbs, daemonJs);
-            await new Promise(function (r) { setTimeout(r, 500); });
-            const logs = ['[ok] Launched Unsloth Studio (PID ' + res.pid + ', CDP port ' + require('./cdp-daemon').DEFAULT_CDP_PORT + ')'];
+            const res = runtime.launchUnslothWithRtl(exe, daemonJs, cdpDaemon.DEFAULT_CDP_PORT);
+            await new Promise(function (r) { setTimeout(r, 700); });
+            const logs = ['[ok] Launched Unsloth Studio (PID ' + res.pid + ', WebView2 CDP port ' + cdpDaemon.DEFAULT_CDP_PORT + ')'];
             return {
                 status: 200,
                 payload: {
@@ -351,7 +359,7 @@ async function runAction(body) {
                     action: action,
                     logs: logs,
                     summary: summarizeLogs(true, logs, startedAt),
-                    state: collectState(customDesktopPath, customDistDir)
+                    state: await collectState(customDesktopPath)
                 }
             };
         } catch (e) {
@@ -365,7 +373,52 @@ async function runAction(body) {
                     error: msg,
                     logs: logs,
                     summary: summarizeLogs(false, logs, startedAt),
-                    state: collectState(customDesktopPath, customDistDir)
+                    state: await collectState(customDesktopPath)
+                }
+            };
+        }
+    }
+
+    if (action === 'relaunch-unsloth') {
+        const exe = state.desktop && state.desktop.exePath;
+        const rtDir = detect.getRuntimeDir();
+        try {
+            runtime.configureWebView2Policy(cdpDaemon.DEFAULT_CDP_PORT);
+            const res = runtime.scheduleRelaunchWithCdp({
+                runtimeDir: rtDir,
+                exePath: exe,
+                cdpPort: cdpDaemon.DEFAULT_CDP_PORT,
+                respectInFlight: true
+            });
+            if (!res.scheduled) {
+                throw new Error('Relaunch skipped: ' + (res.reason || 'unknown'));
+            }
+            const logs = [
+                '[ok] Configured WebView2 HKCU policy',
+                '[ok] Scheduled graceful relaunch worker for Unsloth Studio'
+            ];
+            return {
+                status: 200,
+                payload: {
+                    ok: true,
+                    action: action,
+                    logs: logs,
+                    summary: summarizeLogs(true, logs, startedAt),
+                    state: await collectState(customDesktopPath)
+                }
+            };
+        } catch (e) {
+            const msg = e && e.message ? e.message : String(e);
+            const logs = ['[err] Relaunch failed: ' + msg];
+            return {
+                status: 500,
+                payload: {
+                    ok: false,
+                    action: action,
+                    error: msg,
+                    logs: logs,
+                    summary: summarizeLogs(false, logs, startedAt),
+                    state: await collectState(customDesktopPath)
                 }
             };
         }
@@ -381,7 +434,7 @@ async function runAction(body) {
                 action: action,
                 logs: logs,
                 summary: summarizeLogs(res.closed, logs, startedAt),
-                state: collectState(customDesktopPath, customDistDir)
+                state: await collectState(customDesktopPath)
             }
         };
     }
@@ -477,8 +530,7 @@ function createGuiServer(options) {
 
         if (req.method === 'GET' && pathname === '/api/state') {
             const desktopPath = u.searchParams.get('desktopPath') || '';
-            const distDir = u.searchParams.get('distDir') || '';
-            sendJson(res, 200, collectState(desktopPath, distDir));
+            sendJson(res, 200, await collectState(desktopPath));
             return;
         }
 

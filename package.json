@@ -1,7 +1,7 @@
 {
   "name": "unsloth-rtl",
-  "version": "1.0.0",
-  "description": "Smart Persian/Arabic RTL, Vazirmatn typography, live CDP injection, Web UI patcher, and GUI manager for Unsloth Studio Desktop on Windows.",
+  "version": "2.0.0",
+  "description": "Zero-touch, update-resilient Persian/Arabic RTL, Vazirmatn typography, per-app WebView2 CDP injection, Update Guardian, and GUI manager for Unsloth Studio on Windows.",
   "license": "MIT",
   "scripts": {
     "build": "node tools/build-payload.js",
